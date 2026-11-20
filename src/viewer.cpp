@@ -1645,7 +1645,8 @@ class App {
         const auto previous=renderer.dragging_low;renderer.dragging_low=previous||previewing_mask();
         struct Restore {bool &value;bool previous;~Restore(){value=previous;}} restore{renderer.dragging_low,previous};
         const auto frame=floating?size_t(0):presented_frame();
-        if(!dc&&renderer.resizing&&renderer.can_draw_cached(presented_image(),frame,view)){
+        const auto *current = presented_image();
+        if(!dc&&renderer.resizing&&(!current||!current->svg)&&renderer.can_draw_cached(current,frame,view)){
             if(display_sampler)display_sampler->cancel();return renderer.draw_cached(hwnd,presented_image(),frame,view,top,bottom,floating?nullptr:&selection,damage);
         }
         if(!dc&&request_display_sample())return renderer.draw_cached(hwnd,presented_image(),frame,view,top,bottom,floating?nullptr:&selection,damage);
@@ -2024,6 +2025,7 @@ class App {
             copy->path = target;
             copy->file_bytes = std::filesystem::file_size(target);
             const auto saved_format=proposed.last_format==SaveFormat::Png?L"PNG":proposed.last_format==SaveFormat::Jpeg?L"JPEG":proposed.last_format==SaveFormat::Bmp?L"BMP":proposed.last_format==SaveFormat::Webp?L"WebP":L"GIF";
+            copy->svg.reset();
             copy->metadata.source_format=saved_format;copy->metadata.source_bytes=copy->file_bytes;
             if(image_metadata){image_metadata->source_format=saved_format;image_metadata->source_bytes=copy->file_bytes;}
             image = std::move(copy);

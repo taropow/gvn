@@ -1,6 +1,7 @@
 #include "gvn/renderer.h"
 #include "gvn/viewport_transform.h"
 #include "gvn/codecs.h"
+#include "gvn/view_rotation.h"
 #include "test.h"
 #include "test_desktop.h"
 #include "../src/pixel_conversion.h"
@@ -8,6 +9,7 @@
 #include "gvn/display_sampler.h"
 #include <cmath>
 #include <cstring>
+#include <string_view>
 using namespace gvn;
 TEST(display_round_matches_lround_at_all_byte_boundaries_and_negative_lobes) {
     for (int maximum = 0; maximum <= 255; ++maximum)
@@ -814,6 +816,53 @@ int main(int argc, char **argv) {
 
 
 #include "background_test_support.h"
+TEST(svg_render_preserves_subpixel_detail_at_zoom_pan_and_rotation) {
+    constexpr std::string_view xml = R"SVG(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3">
+      <rect x="1.25" y="0" width=".5" height="3" fill="#ffdd43"/>
+    </svg>)SVG";
+    const auto bytes = std::span(reinterpret_cast<const uint8_t *>(xml.data()), xml.size());
+    auto image = decode(bytes, L"test.SVG");
+    CHECK(image.svg && image.format == L"SVG" && image.width == 4 && image.height == 3);
+    CHECK(image.frames.front().pixels[0].a == 0);
+    CHECK(image.frames.front().pixels[1].a > 0 && image.frames.front().pixels[1].a < 255);
+
+    gvn_test::BackgroundSurface surface(100, 100);
+    Renderer renderer;
+    renderer.background_tiled = renderer.checkerboard = false;
+    renderer.background = renderer.background_first = 0;
+    View view;
+    view.resize(100, 100);
+    view.set_image(image.width, image.height);
+    view.manual = true;
+    view.centered = false;
+    const auto paint = [&] {
+        CHECK(SUCCEEDED(renderer.draw(surface.window, &image, 0, view, 0, 0)));
+        CHECK(SUCCEEDED(renderer.print(surface.window, surface.dc, &image, 0, view, 0, nullptr)));
+        GdiFlush();
+    };
+    view.scale = 1;
+    paint();
+    auto low_resolution_color = surface.color(1, 1);
+    CHECK(low_resolution_color != 0 && low_resolution_color != 0xffdd43);
+    auto builds = renderer.sample_builds;
+    paint();
+    CHECK(renderer.sample_builds == builds);
+    view.scale = 24;
+    paint();
+    CHECK(renderer.sample_builds > builds);
+    CHECK(surface.color(28, 20) == 0 && surface.color(35, 20) == 0xffdd43);
+    view.pan_x = -16.5;
+    paint();
+    CHECK(surface.color(12, 20) == 0 && surface.color(20, 20) == 0xffdd43);
+    apply_view_rotation(image, 2);
+    renderer.invalidate();
+    view.set_image(image.width, image.height);
+    view.scale = 24;
+    view.pan_x = 0;
+    paint();
+    CHECK(surface.color(22, 28) == 0 && surface.color(22, 35) == 0xffdd43);
+}
+
 TEST(viewport_background_matches_all_twenty_actual_reference_clients) {
     gvn_test::BackgroundSurface surface(640,480);
     Renderer renderer;renderer.nearest=true;

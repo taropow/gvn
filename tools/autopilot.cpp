@@ -3549,7 +3549,10 @@ struct Autopilot {
             require(CountClipboardFormats() == 0, "Expected an empty private clipboard");
         } else if (op == "expect_clipboard_text") {
             std::wstring expected = widen(s.at(1));
-            if (s.size() > 2) {
+            if (s.size() > 2 && s.at(2) == "file") {
+                const auto bytes = read_file(path(s.at(1)), 1024 * 1024);
+                expected = widen(std::string(reinterpret_cast<const char *>(bytes.data()), bytes.size()));
+            } else if (s.size() > 2) {
                 auto expected_path = path(s.at(1));
                 expected_path.make_preferred();
                 expected = expected_path.wstring();
