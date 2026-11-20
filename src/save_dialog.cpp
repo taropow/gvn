@@ -27,7 +27,6 @@ class Dialog {
     HWND window{}, parent{}, common{};
     std::array<HWND, 5> panes{};
     std::map<DWORD, HWND> widgets;
-    std::wstring extension;
     OPENFILENAMEW file{};
     std::array<wchar_t, 32768> filename{};
     int minimum_width{};
@@ -108,6 +107,13 @@ class Dialog {
         const auto self = reinterpret_cast<Dialog *>(data);
         if (message == WM_DRAWITEM && reinterpret_cast<DRAWITEMSTRUCT *>(lparam)->CtlID == cmb1)
             return draw_combo(*reinterpret_cast<DRAWITEMSTRUCT *>(lparam));
+        // Explorer rewrites the displayed name before sending our hook CDN_TYPECHANGE.
+        if (message == WM_COMMAND && LOWORD(wparam) == cmb1 &&
+            (HIWORD(wparam) == CBN_SELCHANGE || HIWORD(wparam) == CBN_SELENDOK)) {
+            const auto index = SendMessageW(reinterpret_cast<HWND>(lparam), CB_GETCURSEL, 0, 0);
+            if (index >= 0 && static_cast<size_t>(index) < self->panes.size())
+                self->update_default_extension(static_cast<SaveFormat>(index));
+        }
         const auto result = DefSubclassProc(parent, message, wparam, lparam);
         if (message == WM_GETMINMAXINFO && self->minimum_width)
             reinterpret_cast<MINMAXINFO *>(lparam)->ptMinTrackSize.x =
@@ -248,6 +254,10 @@ class Dialog {
             return previous;
         }
     }
+    void update_default_extension(SaveFormat format) {
+        file.lpstrDefExt = default_save_extension(format, checked(id::Uppercase));
+        SendMessageW(parent, CDM_SETDEFEXT, 0, reinterpret_cast<LPARAM>(file.lpstrDefExt));
+    }
     void refresh() {
         if (file.nFilterIndex < 1 || file.nFilterIndex > panes.size())
             throw std::runtime_error("Invalid image save format");
@@ -267,12 +277,7 @@ class Dialog {
                                               selected(id::BmpBits) != 5));
         EnableWindow(widget(id::WebpQuality), !checked(id::WebpLossless));
         EnableWindow(widget(id::WebpMatte), !checked(id::WebpAlpha));
-        static constexpr const wchar_t *lower[]{L"png", L"jpg", L"bmp", L"gif", L"webp"};
-        static constexpr const wchar_t *upper[]{L"PNG", L"JPG", L"BMP", L"GIF", L"WEBP"};
-        extension = (checked(id::Uppercase) ? upper : lower)[static_cast<unsigned>(current)];
-        file.lpstrDefExt = extension.c_str();
-        if (parent)
-            SendMessageW(parent, CDM_SETDEFEXT, 0, reinterpret_cast<LPARAM>(extension.c_str()));
+        update_default_extension(current);
     }
     SaveOptions values() const {
         auto result = initial;
@@ -543,8 +548,6 @@ class Dialog {
         const auto initial_folder = folder.wstring();
         static constexpr const wchar_t filter[] =
             L"PNG（透明度維持）\0*.png\0JPEG\0*.jpg;*.jpeg\0BMP\0*.bmp\0GIF（静止画）\0*.gif\0WebP（静止画）\0*.webp\0\0";
-        static constexpr const wchar_t *extensions[]{L"png", L"jpg", L"bmp", L"gif", L"webp"};
-        extension = extensions[static_cast<unsigned>(current)];
         file = {sizeof(file)};
         file.hwndOwner = owner;
         file.hInstance = reinterpret_cast<HINSTANCE>(memory);
@@ -554,7 +557,7 @@ class Dialog {
         file.nMaxFile = static_cast<DWORD>(filename.size());
         file.lpstrInitialDir = initial_folder.empty() ? nullptr : initial_folder.c_str();
         file.lpstrTitle = L"画像を保存";
-        file.lpstrDefExt = extension.c_str();
+        file.lpstrDefExt = default_save_extension(current, initial.uppercase_extension);
         file.Flags = OFN_EXPLORER | OFN_ENABLEHOOK | OFN_ENABLETEMPLATEHANDLE | OFN_ENABLESIZING |
                      OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOREADONLYRETURN;
         file.lCustData = reinterpret_cast<LPARAM>(this);
