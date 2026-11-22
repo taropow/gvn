@@ -37,7 +37,9 @@ enum : DWORD {
     WebpQuality,
     WebpMethod,
     WebpAlpha,
-    WebpMatte
+    WebpMatte,
+    Avif = 30700,
+    AvifQuality
 };
 }
 // Native common save dialog plus per-format controls. Cancel leaves options unchanged.

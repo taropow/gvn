@@ -507,6 +507,7 @@ void Settings::load(const std::filesystem::path &path) {
     GVN_SAVE_BOOL("png_interlaced", png.interlaced);
     GVN_SAVE_BOOL("webp_lossless", webp.lossless);
     GVN_SAVE_BOOL("webp_preserve_alpha", webp.preserve_alpha);
+    GVN_SAVE_INT("avif_quality", avif_quality, 0, 100);
     GVN_SAVE_INT("webp_quality", webp.quality, 0, 100);
     GVN_SAVE_INT("webp_method", webp.method, 0, 6);
     GVN_SAVE_INT("webp_matte", webp.matte, 0, 0xffffff);
@@ -521,7 +522,7 @@ void Settings::load(const std::filesystem::path &path) {
 #undef GVN_SAVE_BOOL
 #undef GVN_SAVE_INT
     saving.last_format =
-        static_cast<SaveFormat>(saved_number(L"last_format", static_cast<int>(saving.last_format), 0, 4));
+        static_cast<SaveFormat>(saved_number(L"last_format", static_cast<int>(saving.last_format), 0, static_cast<int>(SaveFormat::Avif)));
     saving.bmp_bits = saved_number(L"bmp_bits", saving.bmp_bits, 0, 24);
     if (saving.bmp_bits != 0 && saving.bmp_bits != 1 && saving.bmp_bits != 4 && saving.bmp_bits != 8 &&
         saving.bmp_bits != 16 && saving.bmp_bits != 24)
@@ -916,6 +917,7 @@ void Settings::save(const std::filesystem::path &path) const {
     GVN_FORMAT_SAVE("png_interlaced", png.interlaced);
     GVN_FORMAT_SAVE("webp_lossless", webp.lossless);
     GVN_FORMAT_SAVE("webp_preserve_alpha", webp.preserve_alpha);
+    GVN_FORMAT_SAVE("avif_quality", avif_quality);
     GVN_FORMAT_SAVE("webp_quality", webp.quality);
     GVN_FORMAT_SAVE("webp_method", webp.method);
     GVN_FORMAT_SAVE("webp_matte", webp.matte);

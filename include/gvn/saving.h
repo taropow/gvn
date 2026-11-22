@@ -49,13 +49,14 @@ struct WebpSaveOptions {
     uint32_t matte{0xffffff};
     bool operator==(const WebpSaveOptions &) const = default;
 };
-enum class SaveFormat { Png, Jpeg, Bmp, Gif, Webp };
+enum class SaveFormat { Png, Jpeg, Bmp, Gif, Webp, Avif };
 struct SaveOptions {
     PngSaveOptions png;
     JpegSaveOptions jpeg;
     BmpSaveOptions bmp;
     GifSaveOptions gif;
     WebpSaveOptions webp;
+    unsigned avif_quality{85};
     SaveFormat last_format{SaveFormat::Png};
     unsigned bmp_bits{}; // 0: matching indexed/retained RGB16 depth, otherwise 24; or 1/4/8/16/24.
     bool dither{true}, keep_times{}, uppercase_extension{};

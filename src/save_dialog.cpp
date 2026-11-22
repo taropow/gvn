@@ -25,7 +25,7 @@ class Dialog {
     SaveOptions initial;
     SaveFormat current;
     HWND window{}, parent{}, common{};
-    std::array<HWND, 5> panes{};
+    std::array<HWND, 6> panes{};
     std::map<DWORD, HWND> widgets;
     OPENFILENAMEW file{};
     std::array<wchar_t, 32768> filename{};
@@ -336,6 +336,9 @@ class Dialog {
             value.matte = number(id::GifMatte, 0xffffff, L"背景色", true);
             result.gif = value;
         });
+        read_pane(SaveFormat::Avif, [&] {
+            result.avif_quality = number(id::AvifQuality, 100, L"AVIF画質");
+        });
         read_pane(SaveFormat::Webp, [&] {
             auto value = initial.webp;
             value.lossless = checked(id::WebpLossless);
@@ -392,6 +395,8 @@ class Dialog {
               static_cast<unsigned>(initial.gif.transparency), 54);
         edit(panes[3], id::GifIndex, L"透過色番号", std::to_wstring(initial.gif.transparent_index), 75);
         edit(panes[3], id::GifMatte, L"背景色 RGB", hex_color(initial.gif.matte), 96);
+        panes[5] = pane(id::Avif, L"AVIF 保存設定（静止画）");
+        edit(panes[5], id::AvifQuality, L"画質 (0～100)", std::to_wstring(initial.avif_quality), 14);
         panes[4] = pane(id::Webp, L"WebP 保存設定（現在のコマ）");
         checkbox(panes[4], id::WebpLossless, L"可逆圧縮（画素を完全に保持）", initial.webp.lossless, 14);
         edit(panes[4], id::WebpQuality, L"画質 (0～100)", std::to_wstring(initial.webp.quality), 33);
@@ -420,7 +425,7 @@ class Dialog {
             try {
                 actual = save_format(target);
             } catch (const std::invalid_argument &) {
-                throw Validation{L"拡張子はPNG、JPEG、BMP、GIF、WebPを指定してください。"};
+                throw Validation{L"拡張子はPNG、JPEG、BMP、GIF、WebP、AVIFを指定してください。"};
             }
             if (actual != current) {
                 pending_format = actual;
@@ -547,7 +552,7 @@ class Dialog {
         GlobalUnlock(memory);
         const auto initial_folder = folder.wstring();
         static constexpr const wchar_t filter[] =
-            L"PNG（透明度維持）\0*.png\0JPEG\0*.jpg;*.jpeg\0BMP\0*.bmp\0GIF（静止画）\0*.gif\0WebP（静止画）\0*.webp\0\0";
+            L"PNG（透明度維持）\0*.png\0JPEG\0*.jpg;*.jpeg\0BMP\0*.bmp\0GIF（静止画）\0*.gif\0WebP（静止画）\0*.webp\0AVIF（静止画）\0*.avif\0\0";
         file = {sizeof(file)};
         file.hwndOwner = owner;
         file.hInstance = reinterpret_cast<HINSTANCE>(memory);

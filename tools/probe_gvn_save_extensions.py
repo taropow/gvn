@@ -28,7 +28,7 @@ def name_control(dialog):
 
 
 def run(executable, folder):
-    targets = [('PNG', '.png'), ('JPEG', '.jpg'), ('BMP', '.bmp'), ('GIF', '.gif'), ('WEBP', '.webp')]
+    targets = [('PNG', '.png'), ('JPEG', '.jpg'), ('BMP', '.bmp'), ('GIF', '.gif'), ('WEBP', '.webp'), ('AVIF', '.avif')]
     source = folder / 'sample.svg'
     source.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20"><rect width="32" height="20" fill="red"/></svg>')
     source_hash = native.sha(source)
@@ -68,7 +68,7 @@ def run(executable, folder):
         dialog, combo, edit = open_dialog()
         assert read(edit) == 'sample.png' and child.send(combo, 0x147) == 0
         names = []
-        for index in [1, 0, 1, 2, 3, 4, 3, 2, 1, 0]:
+        for index in [1, 0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0]:
             choose(combo, index)
             name = read(edit)
             names.append((index, name))

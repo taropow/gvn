@@ -1969,7 +1969,7 @@ class App {
             c = static_cast<wchar_t>(towlower(c));
         const bool save_as =
             as || target.empty() || image->animated() ||
-            (ext != L".png" && ext != L".jpg" && ext != L".jpeg" && ext != L".bmp" && ext != L".gif" && ext != L".webp");
+            (ext != L".png" && ext != L".jpg" && ext != L".jpeg" && ext != L".bmp" && ext != L".gif" && ext != L".webp" && ext != L".avif");
         auto proposed = settings.saving;
         if (save_as || settings.save_dialog) {
             auto base = (!current_name.empty() && current_name.find(L'/') == std::wstring::npos)
@@ -2030,7 +2030,7 @@ class App {
             auto copy = std::make_shared<Image>(*image);
             copy->path = target;
             copy->file_bytes = std::filesystem::file_size(target);
-            const auto saved_format=proposed.last_format==SaveFormat::Png?L"PNG":proposed.last_format==SaveFormat::Jpeg?L"JPEG":proposed.last_format==SaveFormat::Bmp?L"BMP":proposed.last_format==SaveFormat::Webp?L"WebP":L"GIF";
+            const auto saved_format=proposed.last_format==SaveFormat::Png?L"PNG":proposed.last_format==SaveFormat::Jpeg?L"JPEG":proposed.last_format==SaveFormat::Bmp?L"BMP":proposed.last_format==SaveFormat::Webp?L"WebP":proposed.last_format==SaveFormat::Avif?L"AVIF":L"GIF";
             copy->svg.reset();
             copy->metadata.source_format=saved_format;copy->metadata.source_bytes=copy->file_bytes;
             if(image_metadata){image_metadata->source_format=saved_format;image_metadata->source_bytes=copy->file_bytes;}

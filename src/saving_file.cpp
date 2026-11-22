@@ -1,5 +1,6 @@
 #include "gvn/saving.h"
 #include "saving_file.h"
+#include "avif_codec.h"
 #include "saving_indexed.h"
 #include <windows.h>
 #include <cwctype>
@@ -18,9 +19,10 @@ SaveFormat save_format(const std::filesystem::path &path) {
         return SaveFormat::Bmp;
     if (extension == L".gif")
         return SaveFormat::Gif;
+    if (extension == L".avif") return SaveFormat::Avif;
     if (extension == L".webp")
         return SaveFormat::Webp;
-    throw std::invalid_argument("Save supports PNG, JPEG, BMP, GIF and WebP");
+    throw std::invalid_argument("Save supports PNG, JPEG, BMP, GIF, WebP and AVIF");
 }
 namespace {
 struct File {
@@ -108,6 +110,8 @@ std::vector<uint8_t> encode_for_save(const Image &image, size_t frame, SaveForma
     }
     case SaveFormat::Gif:
         return encode_gif(image, frame, options.gif, options.dither);
+    case SaveFormat::Avif:
+        return encode_avif(image, frame, options.avif_quality, metadata);
     case SaveFormat::Webp:
         return encode_webp(image, frame, options.webp, metadata);
     default:
@@ -115,8 +119,8 @@ std::vector<uint8_t> encode_for_save(const Image &image, size_t frame, SaveForma
     }
 }
 const wchar_t *default_save_extension(SaveFormat format, bool uppercase) {
-    static constexpr const wchar_t *lower[]{L"png", L"jpg", L"bmp", L"gif", L"webp"};
-    static constexpr const wchar_t *upper[]{L"PNG", L"JPG", L"BMP", L"GIF", L"WEBP"};
+    static constexpr const wchar_t *lower[]{L"png", L"jpg", L"bmp", L"gif", L"webp", L"avif"};
+    static constexpr const wchar_t *upper[]{L"PNG", L"JPG", L"BMP", L"GIF", L"WEBP", L"AVIF"};
     const auto index = static_cast<unsigned>(format);
     if (index >= std::size(lower))
         throw std::invalid_argument("Invalid default save format");
