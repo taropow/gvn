@@ -12,6 +12,7 @@
 #include "gvn/ui.h"
 #include "gvn/preferences.h"
 #include "gvn/file_operations.h"
+#include "gvn/file_associations.h"
 #include "gvn/file_transfer_dialog.h"
 #include "gvn/save_dialog.h"
 #include "gvn/jump_dialog.h"
@@ -3584,7 +3585,11 @@ class App {
             show_info();
             break;
         case Association:
-            ShellExecuteW(hwnd, L"open", L"ms-settings:defaultapps", nullptr, nullptr, SW_SHOWNORMAL);
+            try {
+                show_file_associations(hwnd, viewer_executable(), FileAssociations{});
+            } catch (const std::exception &) {
+                dialogs.ask(hwnd, L"ファイルの一括関連付けを開けませんでした。", L"ファイルの一括関連付け", MB_OK | MB_ICONWARNING);
+            }
             break;
         case About: {
             const auto text = std::wstring(L"GVN Image Viewer\nバージョン ") + version_string + L" (" +
