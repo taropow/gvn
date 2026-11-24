@@ -316,7 +316,9 @@ bool EditorChrome::notification(int id,int code){
     return false;
 }
 double EditorChrome::number(int id,double minimum,double maximum) const {const auto value=text(id);wchar_t *end{};const auto n=wcstod(value.c_str(),&end);
-    while(end&&iswspace(*end))++end;if(value.empty()||!end||*end||!std::isfinite(n)||n<minimum||n>maximum)throw std::invalid_argument("数値の範囲を確認してください。");return n;}
+    while(end&&iswspace(*end))++end;if(value.empty()||!end||*end||!std::isfinite(n)||n<minimum||n>maximum)throw std::invalid_argument("数値の範囲を確認してください。");
+    if(panel==EditorPanel::Crop&&((id>=X&&id<=H)||(id>=CropTop&&id<=CropBottom)))return std::round(n);
+    return n;}
 AnnotationEffects EditorChrome::effects() const {AnnotationEffects e;e.outline=SendMessageW(control(Outline),BM_GETCHECK,0,0)==BST_CHECKED;e.shadow=SendMessageW(control(Shadow),BM_GETCHECK,0,0)==BST_CHECKED;
     if(e.outline){e.outline_width=number(OutlineWidth,1,16);e.outline_color=outline_color;}
     if(e.shadow){e.shadow_color=shadow_color;e.shadow_color.a=uint8_t(std::lround(number(ShadowOpacity,0,100)*2.55));e.shadow_offset=int(std::lround(number(ShadowOffset,-64,64)));e.shadow_blur=int(std::lround(number(ShadowBlur,0,32)));}return e;}
@@ -324,14 +326,15 @@ PenStyle EditorChrome::pen() const {auto p=color;p.a=uint8_t(std::lround(number(
 Image EditorChrome::text_image(const EditMemory &memory) const {return make_text_stamp(text(Text),text(Font),number(TextSize,1,512),color,memory,effects());}
 void EditorChrome::bounds(const FloatingBox &box,double scale){if(!top)return;filling=true;
     for(auto [id,value]:{std::pair{X,box.cx-box.width/2},{Y,box.cy-box.height/2},{W,box.width},{H,box.height},{Angle,box.angle},{Scale,scale*100}})
-        if(GetFocus()!=control(id))put(id,numeric(value));filling=false;}
+        if(GetFocus()!=control(id))put(id,panel==EditorPanel::Crop&&id>=X&&id<=H?std::to_wstring(std::llround(value)):numeric(value));
+    filling=false;}
 void EditorChrome::crop_bounds(const FloatingBox &box,unsigned image_width,unsigned image_height){
     if(!top||!control(CropTop))return;
     const bool aligned=std::abs(std::remainder(box.angle,360.))<1e-8;
     filling=true;
     for(auto [id,value]:{std::pair{CropTop,box.cy-box.height/2}, {CropLeft,box.cx-box.width/2},
                          {CropRight,double(image_width)-(box.cx+box.width/2)}, {CropBottom,double(image_height)-(box.cy+box.height/2)}}){
-        if(aligned){if(!IsWindowEnabled(control(id)))EnableWindow(control(id),TRUE);if(GetFocus()!=control(id))put(id,numeric(value));}
+        if(aligned){if(!IsWindowEnabled(control(id)))EnableWindow(control(id),TRUE);if(GetFocus()!=control(id))put(id,std::to_wstring(std::llround(value)));}
         else {if(IsWindowEnabled(control(id)))EnableWindow(control(id),FALSE);put(id,L"—");}
     }
     filling=false;
@@ -340,8 +343,11 @@ void EditorChrome::crop_zoom(double percent){if(!control(CropZoom))return;if(Get
 FloatingBox EditorChrome::edited_bounds(const FloatingBox &initial) const {
     const auto anchor=int(SendMessageW(control(Anchor),CB_GETCURSEL,0,0));auto box=resize_box_at_anchor(initial,number(W,1,65535),number(H,1,65535),number(Angle,-360000,360000),anchor);
     // X/Y are the axis-aligned center-offset coordinates shown in the controls.
-    if(std::abs(number(X,-1e7,1e7)-(initial.cx-initial.width/2))>.011)box.cx=number(X,-1e7,1e7)+box.width/2;
-    if(std::abs(number(Y,-1e7,1e7)-(initial.cy-initial.height/2))>.011)box.cy=number(Y,-1e7,1e7)+box.height/2;
+    const auto displayed=[this](double value){return panel==EditorPanel::Crop?std::round(value):value;};
+    const auto x=number(X,-1e7,1e7),y=number(Y,-1e7,1e7);
+    if(std::abs(x-displayed(initial.cx-initial.width/2))>.011)box.cx=x+box.width/2;
+    if(std::abs(y-displayed(initial.cy-initial.height/2))>.011)box.cy=y+box.height/2;
+    if(panel==EditorPanel::Crop)box.align_crop_origin();
     return box;
 }
 std::wstring EditorChrome::timestamp_name(const SYSTEMTIME &when){

@@ -164,6 +164,7 @@
             const auto anchor=int(SendMessageW(editor_chrome.control(Anchor),CB_GETCURSEL,0,0));
             box=resize_box_at_anchor(box,width,height,angle,anchor);
         }
+        box.align_crop_origin();
         if(!box.valid())throw std::invalid_argument("Invalid edit bounds");
         cropping->box=box;update();
     }

@@ -7048,6 +7048,55 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
         options=app.settings;options.gif_animation=true;app.apply_settings(options);wait();open(source);
         CHECK(app.image->frames.size()==2&&read_file(source)==bytes&&app.image->frames[0].pixels==expected.frames[0].pixels);
     }
+    void crop_uses_whole_source_pixels() {
+        using namespace editor_id;
+        ShowWindow(app.hwnd, SW_SHOWNOACTIVATE);
+        SetWindowPos(app.hwnd, nullptr, 0, 0, 1500, 800, SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
+        app.settings.confirm_unsaved=false;
+        auto source=new_image(100,90);
+        for(unsigned y=0;y<90;++y)for(unsigned x=0;x<100;++x)
+            source.frames[0].pixels[y*100+x]={uint8_t(x),uint8_t(y),uint8_t((x+y)%2?255:0),255};
+        app.replace(source,false,true);
+        app.selection={10,10,40,40};
+        command(ToolCrop);
+        const auto field=[&](int id,const wchar_t *value){
+            const auto h=app.editor_chrome.control(id);
+            SetFocus(h);SetWindowTextW(h,value);SetFocus(app.hwnd);
+        };
+        field(X,L"17.95");field(Y,L"12.59");field(W,L"32.13");field(H,L"25.83");
+        CHECK(app.cropping->box.width==32&&app.cropping->box.height==26);
+        const auto centered=app.cropping->box;
+        field(W,L"33");field(W,L"32");
+        CHECK(app.cropping->box.cx==centered.cx&&app.cropping->box.cy==centered.cy);
+        field(CropTop,L"9.59");field(CropLeft,L"17.95");
+        field(CropRight,L"48.12");field(CropBottom,L"50.45");
+        CHECK(app.editor_chrome.text(X)==L"18"&&app.editor_chrome.text(Y)==L"10");
+        CHECK(app.crop_edge_amount(CropRight)==48&&app.crop_edge_amount(CropBottom)==50);
+        CHECK(app.editor_chrome.wheel_control(CropTop,WHEEL_DELTA));
+        CHECK(app.crop_edge_amount(CropTop)==11);
+
+        app.crop_zoom_point({35,25},1200);
+        const auto p=selection_screen(35,25);
+        app.pointer_down(0,p,MK_LBUTTON);
+        CHECK(app.crop_drag&&app.crop_drag->hit==FloatMove);
+        app.pointer_move({p.x+3,p.y-3},MK_LBUTTON);
+        CHECK(app.crop_edge_amount(CropLeft)==18&&app.crop_edge_amount(CropTop)==11);
+        app.pointer_up(0,{p.x+10,p.y-10});
+        CHECK(app.crop_edge_amount(CropLeft)==19&&app.crop_edge_amount(CropTop)==10);
+        const auto handle=app.cropping->box.handles()[4];
+        app.crop_zoom_point(handle,1200);
+        const auto q=selection_screen(int(handle.x),int(handle.y));
+        app.pointer_down(0,q,MK_LBUTTON);
+        CHECK(app.crop_drag&&app.crop_drag->hit==4);
+        app.pointer_move({q.x+8,q.y+15},MK_LBUTTON);
+        CHECK(app.cropping->box.width==35&&app.cropping->box.height==30);
+        app.pointer_up(0,{q.x+8,q.y+15});
+        CHECK(app.crop_edge_amount(CropLeft)==19&&app.crop_edge_amount(CropTop)==10);
+        command(CommitSelection);
+        CHECK(!app.cropping&&app.image->width==35&&app.image->height==30);
+        for(unsigned y=0;y<30;++y)for(unsigned x=0;x<35;++x)
+            CHECK(app.image->frames[0].pixels[y*35+x]==source.frames[0].pixels[(y+10)*100+x+19]);
+    }
     void crop_precision_edges_zoom_wheel_and_persistence() {
         using namespace editor_id;
         ShowWindow(app.hwnd,SW_SHOWNOACTIVATE);
@@ -7613,6 +7662,7 @@ APP_TEST(annotation_effect_controls_and_multiple_undo_redo_are_transactional)
 APP_TEST(multiple_undo_save_retarget_and_document_boundaries)
 APP_TEST(crop_main_toolbar_starts_visual_bounds_and_preserves_cancel_apply_undo)
 APP_TEST(skitch_crop_handles_numeric_bounds_buttons_cancel_apply_undo)
+APP_TEST(crop_uses_whole_source_pixels)
 APP_TEST(crop_precision_edges_zoom_wheel_and_persistence)
 APP_TEST(crop_precision_close_saves_focused_zoom_and_keeps_last_valid_value)
 APP_TEST(crop_precision_small_window_keeps_image_and_status_visible)

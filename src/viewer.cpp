@@ -3871,7 +3871,7 @@ class App {
     void pointer_up(unsigned button, POINT point) {
         if(button==0&&pen_player){finish_pen(point);return;}
         if (button == 0 && crop_drag) {
-            cropping->box = crop_drag->moved(floating_point(point), (GetKeyState(VK_SHIFT) & 0x8000) != 0);
+            cropping->box = crop_drag->moved(floating_point(point), (GetKeyState(VK_SHIFT) & 0x8000) != 0, true);
             if (crop_drag->hit == FloatMove)
                 keep_moved_crop_edges_visible(crop_drag->initial, cropping->box);
             crop_drag.reset();
@@ -3969,7 +3969,7 @@ class App {
     void pointer_move(POINT point, WPARAM flags) {
         if(pen_player){if(flags&MK_LBUTTON){const auto p=floating_point(point);auto &points=renderer.pen_points;
             if(points.size()<65536&&std::hypot(p.x-points.back().x,p.y-points.back().y)>=.25){const auto before=points.back();points.push_back(p);invalidate_pen_segment(before,p);}}return;}
-        if(crop_drag&&cropping){if(flags&MK_LBUTTON){cropping->box=crop_drag->moved(floating_point(point),(flags&MK_SHIFT)!=0);update();}return;}
+        if(crop_drag&&cropping){if(flags&MK_LBUTTON){cropping->box=crop_drag->moved(floating_point(point),(flags&MK_SHIFT)!=0,true);update();}return;}
         auto &pending=mouse_presses[0];
         if(pending.down&&pending.selection_move_pending){
             const auto threshold=MulDiv(settings.mouse.drag_threshold,GetDpiForWindow(hwnd),96);

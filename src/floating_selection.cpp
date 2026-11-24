@@ -22,6 +22,20 @@ bool FloatingBox::valid() const {
     return std::isfinite(cx)&&std::isfinite(cy)&&std::isfinite(width)&&std::isfinite(height)&&std::isfinite(angle)&&
            std::abs(cx)<=4294967296.&&std::abs(cy)<=4294967296.&&width>=1&&height>=1&&width<=65535&&height<=65535;
 }
+void FloatingBox::align_crop_origin() {
+    if (std::abs(std::remainder(angle, 360.)) < 1e-8) {
+        // At an exact half-pixel keep the same center pixel when switching
+        // between odd and even dimensions, including when the user restores the old size.
+        const auto align = [](double center, double size) {
+            const double origin = center - size / 2;
+            if (origin - std::floor(origin) == 0.5)
+                return std::floor(center) + std::fmod(size, 2.) / 2;
+            return std::round(origin) + size / 2;
+        };
+        cx = align(cx, width);
+        cy = align(cy, height);
+    }
+}
 FloatPoint FloatingBox::point(double x,double y) const {
     const auto c=std::cos(radians(angle)),s=std::sin(radians(angle));return {cx+c*x-s*y,cy+s*x+c*y};
 }
@@ -37,9 +51,13 @@ int floating_hit(const FloatingBox &box,FloatPoint p,double tolerance) {
     const auto local=box.local(p);
     return std::abs(local.x)<=box.width/2&&std::abs(local.y)<=box.height/2?FloatMove:FloatRotate;
 }
-FloatingBox FloatingDrag::moved(FloatPoint p,bool constrain) const {
+FloatingBox FloatingDrag::moved(FloatPoint p,bool constrain,bool crop_pixels) const {
     auto box=initial;if(hit==FloatNone)return box;
-    if(hit==FloatMove){box.cx+=p.x-start.x;box.cy+=p.y-start.y;}
+    if(hit==FloatMove){
+        const auto dx=p.x-start.x,dy=p.y-start.y;
+        box.cx+=crop_pixels?std::round(dx):dx;
+        box.cy+=crop_pixels?std::round(dy):dy;
+    }
     else if(hit==FloatRotate){
         if(std::hypot(p.x-box.cx,p.y-box.cy)<1e-9)return box;
         const auto a=std::atan2(start.y-box.cy,start.x-box.cx),b=std::atan2(p.y-box.cy,p.x-box.cx);
@@ -55,9 +73,11 @@ FloatingBox FloatingDrag::moved(FloatPoint p,bool constrain) const {
             scale=std::clamp(scale,std::max(1/initial.width,1/initial.height),std::min(65535/initial.width,65535/initial.height));
             width=initial.width*scale;height=initial.height*scale;
         }
+        if(crop_pixels){width=std::round(width);height=std::round(height);}
         const auto center=initial.point(d.x*(width-initial.width)/2,d.y*(height-initial.height)/2);
         box.cx=center.x;box.cy=center.y;box.width=width;box.height=height;
     }
+    if(crop_pixels)box.align_crop_origin();
     return box.valid()?box:initial;
 }
 Image paste_floating(const Image &base,const Image &source,const FloatingBox &box,const EditMemory &memory) {
