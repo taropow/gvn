@@ -814,6 +814,32 @@ int main(int argc, char **argv) {
 
 
 #include "background_test_support.h"
+TEST(crop_zoom_uses_source_pixels_at_four_times_and_restores_normal_filter) {
+    gvn_test::BackgroundSurface surface(256,128);
+    auto image=new_image(32,24);
+    for(unsigned y=0;y<image.height;++y)for(unsigned x=0;x<image.width;++x)
+        image.frames[0].pixels[y*image.width+x]=x<16?Pixel{0,0,0,255}:Pixel{255,255,255,255};
+    Renderer r;r.up=DisplayLanczos3;
+    View view;view.resize(256,128);view.set_image(32,24);view.manual=true;view.centered=false;
+    const auto check_boundary=[&](double scale,bool sharp){
+        view.scale=scale;
+        CHECK(r.filter(view)==(sharp?DisplaySimple:DisplayLanczos3));
+        CHECK(SUCCEEDED(r.draw(surface.window,&image,0,view,0,0)));
+        CHECK(SUCCEEDED(r.print(surface.window,surface.dc,&image,0,view,0,nullptr)));
+        GdiFlush();
+        const int edge=int(std::lround(16*scale));
+        const auto left=surface.color(edge-1,32), right=surface.color(edge,32);
+        if(sharp){CHECK(left==0&&right==0xffffff);}
+        else {CHECK(left>0&&right<0xffffff&&left<right);}
+    };
+    check_boundary(12,false);
+    r.crop_box=FloatingBox{16,12,32,24,0};
+    CHECK(!r.can_draw_cached(&image,0,view));
+    check_boundary(12,true);check_boundary(3.99,false);check_boundary(4,true);
+    r.resizing=true;check_boundary(12,true);r.resizing=false;
+    r.crop_box.reset();check_boundary(12,false);
+}
+
 TEST(viewport_background_matches_all_twenty_actual_reference_clients) {
     gvn_test::BackgroundSurface surface(640,480);
     Renderer renderer;renderer.nearest=true;

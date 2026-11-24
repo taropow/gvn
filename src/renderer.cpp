@@ -191,7 +191,7 @@ bool Renderer::sampling_limited(const View &view) const {
     return w > 0 && h > 0 && ((w + 4) * (h + 4) > 64.0 * 1024 * 1024 / 4 || w + 4 > 16384 || h + 4 > 16384);
 }
 int Renderer::filter(const View &view) const {
-    if (nearest || std::abs(view.scale-1)<1e-9)return DisplaySimple;
+    if (nearest || crop_pixel_view(view) || std::abs(view.scale-1)<1e-9)return DisplaySimple;
     const auto method=std::clamp(view.scale<1?down:up,0,kLastDisplayFilter);
     // Selected quality applies to fit, manual zoom and selection tools alike.
     // Interactive previews may use Linear temporarily, then restore the chosen method.
@@ -301,6 +301,10 @@ bool Renderer::can_draw_cached(const Image *image,size_t frame,const View &view)
     if (!image) return false;
     if (sampled != image || sampled_frame != frame || tile.bgra.empty())
         return uploaded == image && uploaded_frame == frame && bitmap;
+    // A resize can reuse a previous tile. A smooth tile already contains blended
+    // pixels, and scaling any old tile again can move the source pixel boundaries.
+    if (crop_pixel_view(view) && (sampled_method != DisplaySimple || sampled_view.scale != view.scale))
+        return false;
     const double ratio = view.scale / sampled_view.scale;
     const double left = view.left() + (tile.left - sampled_view.left()) * ratio;
     const double top = view.top() + (tile.top - sampled_view.top()) * ratio;

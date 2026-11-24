@@ -107,6 +107,7 @@ class Renderer {
     bool zoom_reduce{true}, zoom_enlarge{true}, selection_mode{}, dragging_low{};
     int down{1}, up{1}, fit_simple{}, zoom_simple{};
     bool sampling_limited(const View &view) const;
+    bool crop_pixel_view(const View &view) const { return crop_box.has_value() && view.scale >= 4.0; }
     int filter(const View &view) const;
     bool sample_current(const Image *image, size_t frame, const View &view) const;
     size_t sample_bytes() const {

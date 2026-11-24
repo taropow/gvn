@@ -61,7 +61,7 @@ void EditorChrome::create(HWND parent,bool editing){
     }
     apply_ui_theme(top,false);apply_ui_theme(bottom,false);
     if(!editing||control(Width))return;
-    auto field=[&](int id,const wchar_t *label,const wchar_t *value){labels[id]=CreateWindowW(L"STATIC",label,WS_CHILD|SS_CENTERIMAGE,0,0,1,1,top,nullptr,cls.hInstance,nullptr);
+    auto field=[&](int id,const wchar_t *label,const wchar_t *value){labels[id]=CreateWindowW(L"STATIC",label,WS_CHILD|SS_CENTERIMAGE|(id>=CropTop&&id<=CropBottom?SS_CENTER:0),0,0,1,1,top,nullptr,cls.hInstance,nullptr);
         if(font)SendMessageW(labels[id],WM_SETFONT,reinterpret_cast<WPARAM>(font),FALSE);
         const bool right=(id>=X&&id<=Scale)||id==CropZoom||(id>=CropTop&&id<=CropBottom);
         add(id,L"EDIT",value,ES_AUTOHSCROLL|(right?ES_RIGHT:0),top);SendMessageW(control(id),EM_SETLIMITTEXT,32,0);};
@@ -217,7 +217,7 @@ int EditorChrome::top_height(int width,UINT dpi,EditorPanel mode,bool applying,b
     const bool narrow=logical<640,geometry=mode==EditorPanel::Crop||mode==EditorPanel::Transform;
     const int offset=applying&&narrow?34:0;
     const int base=geometry?(narrow?(mode==EditorPanel::Crop&&logical<390?160:126)+offset:84):38;
-    if(mode==EditorPanel::Crop)return MulDiv(logical>=1180?118:base+(logical>=450?112:200),dpi,96);
+    if(mode==EditorPanel::Crop)return MulDiv(logical>=1180?122:base+(logical>=450?116:228),dpi,96);
     return MulDiv(base,dpi,96);
 }
 int EditorChrome::layout_top(HWND parent,int width,int y,UINT new_dpi,bool visible,EditorPanel mode,bool applying){
@@ -265,14 +265,16 @@ int EditorChrome::layout_top(HWND parent,int width,int y,UINT new_dpi,bool visib
             shown.push_back(labels[CropZoomPercent]);position(labels[CropZoomPercent],px(nx+134),px(ny),px(16),px(26));
             for(int i=0;i<9;++i)place(CropZoom0+i,nx+(i%3)*51,ny+30+(i/3)*28,48,26);
             const int ex=split?8:nx+162,ey=split?ny+112:ny;
-            auto edge=[&](int id,int minus,int x,int y){
-                shown.push_back(labels[id]);position(labels[id],px(x),px(y),px(18),px(26));
-                place(minus,x+20,y,24);place(id,x+46,y,54);place(minus+1,x+102,y,24);
+            const int center=ex+138;
+            auto edge=[&](int id,int minus,int x,int y,int label_x,int label_y,int label_height){
+                place(minus,x,y,24);place(id,x+26,y,54);place(minus+1,x+82,y,24);
+                shown.push_back(labels[id]);
+                position(labels[id],px(label_x),px(label_y),px(18),px(label_height));
             };
-            edge(CropTop,CropTopMinus,ex+66,ey);
-            edge(CropLeft,CropLeftMinus,ex,ey+28);
-            edge(CropRight,CropRightMinus,ex+132,ey+28);
-            edge(CropBottom,CropBottomMinus,ex+66,ey+56);
+            edge(CropTop,CropTopMinus,center-53,ey+15,center-9,ey,15);
+            edge(CropLeft,CropLeftMinus,ex+20,ey+43,ex,ey+43,26);
+            edge(CropRight,CropRightMinus,ex+150,ey+43,ex+258,ey+43,26);
+            edge(CropBottom,CropBottomMinus,center-53,ey+71,center-9,ey+97,15);
         }
     }else {place(Hint,8,8,std::max(80,logical-16));}
     const auto hide=[&](HWND c){if((GetWindowLongPtrW(c,GWL_STYLE)&WS_VISIBLE)&&std::find(shown.begin(),shown.end(),c)==shown.end())ShowWindow(c,SW_HIDE);};

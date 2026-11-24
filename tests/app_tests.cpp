@@ -7256,7 +7256,7 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
         using namespace editor_id;
         ShowWindow(app.hwnd,SW_SHOWNOACTIVATE);
         app.replace(new_image(320,200),false,true);command(ToolCrop);
-        for(int logical:{1500,960,520,350})for(UINT dpi:{96u,144u,192u}){
+        for(int logical:{1500,1180,1179,960,520,450,449,350})for(UINT dpi:{96u,144u,192u}){
             const int width=MulDiv(logical,dpi,96);
             const int height=app.editor_chrome.layout_top(app.hwnd,width,0,dpi,true,EditorPanel::Crop,true);
             RECT panel{};GetClientRect(app.editor_chrome.top,&panel);CHECK(panel.right==width&&panel.bottom==height);
@@ -7271,6 +7271,25 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
                 CHECK(r.left>=0&&r.top>=0&&r.right<=panel.right&&r.bottom<=panel.bottom);
                 for(const auto &previous:rects){RECT overlap{};CHECK(!IntersectRect(&overlap,&r,&previous));}
                 rects.push_back(r);
+            }
+            const auto bounds=[&](HWND child){
+                CHECK(child&&skitch_visible(child));RECT r{};CHECK(GetWindowRect(child,&r));
+                MapWindowPoints(nullptr,app.editor_chrome.top,reinterpret_cast<POINT *>(&r),2);
+                return r;
+            };
+            for(const auto [id,caption]:{std::pair{CropTop,L"上"}, {CropLeft,L"左"}, {CropRight,L"右"}, {CropBottom,L"下"}}){
+                const auto label=bounds(FindWindowExW(app.editor_chrome.top,nullptr,L"STATIC",caption));
+                const auto number=bounds(app.editor_chrome.control(id));
+                const auto minus=CropTopMinus+2*(id-CropTop);
+                CHECK(label.left>=0&&label.top>=0&&label.right<=width&&label.bottom<=height);
+                for(const auto &r:rects){RECT overlap{};CHECK(!IntersectRect(&overlap,&r,&label));}
+                if(id==CropLeft)CHECK(label.right<=bounds(app.editor_chrome.control(minus)).left);
+                if(id==CropRight)CHECK(label.left>=bounds(app.editor_chrome.control(minus+1)).right);
+                if(id==CropTop||id==CropBottom){
+                    CHECK(std::abs((label.left+label.right)-(number.left+number.right))<=2);
+                    CHECK(id==CropTop?label.bottom<=number.top:label.top>=number.bottom);
+                }
+                rects.push_back(label);
             }
             auto percent=FindWindowExW(app.editor_chrome.top,nullptr,L"STATIC",L"%");CHECK(percent);
             RECT sign{},right{};GetWindowRect(percent,&sign);GetWindowRect(app.editor_chrome.control(CropZoom2),&right);
