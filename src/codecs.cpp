@@ -354,7 +354,7 @@ std::vector<uint8_t> encode(const Image &image, size_t frame, const std::wstring
         c = static_cast<wchar_t>(std::towlower(c));
     if (extension == L".avif") {
         if (!(quality >= 0 && quality <= 1)) throw std::invalid_argument("AVIF quality must be between 0 and 1");
-        return encode_avif(image, frame, static_cast<unsigned>(quality * 100 + 0.5f), &resolution);
+        return encode_avif(image, frame, AvifSaveOptions{static_cast<unsigned>(quality * 100 + 0.5f)}, &resolution);
     }
     const GUID container = extension == L".png"                            ? GUID_ContainerFormatPng
                            : extension == L".jpg" || extension == L".jpeg" ? GUID_ContainerFormatJpeg

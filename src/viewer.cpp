@@ -14,6 +14,7 @@
 #include "gvn/file_operations.h"
 #include "gvn/file_transfer_dialog.h"
 #include "gvn/save_dialog.h"
+#include "gvn/avif_save_preview.h"
 #include "gvn/jump_dialog.h"
 #include "gvn/instance.h"
 #include "gvn/new_window.h"
@@ -1971,6 +1972,9 @@ class App {
             as || target.empty() || image->animated() ||
             (ext != L".png" && ext != L".jpg" && ext != L".jpeg" && ext != L".bmp" && ext != L".gif" && ext != L".webp" && ext != L".avif");
         auto proposed = settings.saving;
+        // Keep the modal dialog's source alive until its candidate has been written.
+        const auto save_source = image;
+        AvifSavePreview preview(*save_source, player.frame, current_metadata());
         if (save_as || settings.save_dialog) {
             auto base = (!current_name.empty() && current_name.find(L'/') == std::wstring::npos)
                             ? std::filesystem::path(current_name).stem().wstring()
@@ -1988,7 +1992,7 @@ class App {
             if (save_as && settings.remember_save_folder &&
                 std::filesystem::is_directory(settings.last_save_folder, ec))
                 initial = settings.last_save_folder;
-            target = dialogs.save_file(hwnd, initial, base, proposed);
+            target = dialogs.save_file(hwnd, initial, base, proposed, &preview);
             if (target.empty())
                 return false;
         }
@@ -2005,7 +2009,8 @@ class App {
         for (auto &c : extension)
             c = static_cast<wchar_t>(towlower(c));
         if (extension != L".png" &&
-            (extension != L".webp" || !proposed.webp.lossless || !proposed.webp.preserve_alpha)) {
+            (extension != L".webp" || !proposed.webp.lossless || !proposed.webp.preserve_alpha) &&
+            (extension != L".avif" || !proposed.avif.lossless || !proposed.avif.preserve_alpha)) {
             const bool alpha =
                 std::any_of(image->frames.at(player.frame).pixels.begin(),
                             image->frames.at(player.frame).pixels.end(), [](Pixel p) { return p.a != 255; });
@@ -2014,9 +2019,9 @@ class App {
                             L"保存形式", MB_OKCANCEL | MB_ICONINFORMATION) != IDOK)
                 return false;
         }
-        const auto metadata=current_metadata();
+        const auto metadata = current_metadata();
         feedback_begin(as?SaveAs:Save,L"保存中…");
-        save_image(*image, player.frame, target, proposed, exists,&metadata);
+        save_image(*image, player.frame, target, proposed, exists, &metadata, &preview);
         proposed.last_format = save_format(target);
         const bool persist_saving =
             proposed != settings.saving || (save_as && settings.remember_save_folder &&

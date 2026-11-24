@@ -2,6 +2,11 @@
 #include <avif/avif.h>
 #include <algorithm>
 #include <memory>
+#include <bit>
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
 
 namespace gvn {
 namespace {
@@ -23,12 +28,12 @@ bool is_avif(std::span<const uint8_t> bytes) {
     const avifROData header{bytes.data(), bytes.size()};
     return avifPeekCompatibleFileType(&header) != AVIF_FALSE;
 }
-Image decode_avif(std::span<const uint8_t> bytes, size_t limit, const CancelCheck &cancel) {
+Image decode_avif(std::span<const uint8_t> bytes, size_t limit, const CancelCheck &cancel, unsigned threads) {
     std::unique_ptr<avifDecoder, decltype(&avifDecoderDestroy)> decoder(avifDecoderCreate(),
                                                                         avifDecoderDestroy);
     if (!decoder)
         throw std::bad_alloc();
-    decoder->maxThreads = 4;
+    decoder->maxThreads = static_cast<int>(threads);
     decoder->imageSizeLimit =
         static_cast<uint32_t>(std::min<size_t>(limit / sizeof(Pixel), AVIF_DEFAULT_IMAGE_SIZE_LIMIT));
     if (!decoder->imageSizeLimit)
@@ -96,9 +101,22 @@ Image decode_avif(std::span<const uint8_t> bytes, size_t limit, const CancelChec
     image.metadata.prompt_source = avif_prompt(src.xmp.data, src.xmp.size);
     return image;
 }
-std::vector<uint8_t> encode_avif(const Image &image, size_t frame, unsigned quality,
+unsigned avif_available_threads() {
+    DWORD_PTR process{}, system{};
+    // Respect a restricted process affinity mask. On multi-group machines the
+    // system count can exceed one group when the process is not restricted.
+    const auto total = std::max<DWORD>(1, GetActiveProcessorCount(ALL_PROCESSOR_GROUPS));
+    if (GetProcessAffinityMask(GetCurrentProcess(), &process, &system) && process && process != system)
+        return static_cast<unsigned>(std::popcount(process));
+    return total;
+}
+unsigned avif_thread_count(const AvifSaveOptions &options) {
+    const auto logical = avif_available_threads();
+    return std::clamp(options.auto_threads ? (logical + 1) / 2 : options.threads, 1u, std::min(64u, logical));
+}
+std::vector<uint8_t> encode_avif(const Image &image, size_t frame, const AvifSaveOptions &options,
                                  const ImageMetadata *metadata) {
-    if (frame >= image.frames.size() || quality > 100 ||
+    if (frame >= image.frames.size() || options.quality > 100 || options.level > 10 ||
         image.frames[frame].pixels.size() != checked_image_pixels(image.width, image.height))
         throw std::invalid_argument("Invalid AVIF frame or quality");
     std::unique_ptr<avifImage, decltype(&avifImageDestroy)> dst(
@@ -107,23 +125,43 @@ std::vector<uint8_t> encode_avif(const Image &image, size_t frame, unsigned qual
                                                                         avifEncoderDestroy);
     if (!dst || !encoder)
         throw std::bad_alloc();
-    dst->matrixCoefficients = AVIF_MATRIX_COEFFICIENTS_BT601;
+    dst->matrixCoefficients =
+        options.lossless ? AVIF_MATRIX_COEFFICIENTS_IDENTITY : AVIF_MATRIX_COEFFICIENTS_BT601;
+    dst->yuvRange = AVIF_RANGE_FULL;
     dst->transferCharacteristics = AVIF_TRANSFER_CHARACTERISTICS_SRGB;
     dst->colorPrimaries = AVIF_COLOR_PRIMARIES_BT709;
     const auto xmp = avif_generation_xmp((metadata ? *metadata : image.metadata).prompt_source);
     if (!xmp.empty())
         check(avifImageSetMetadataXMP(dst.get(), reinterpret_cast<const uint8_t *>(xmp.data()), xmp.size()));
-    auto rgba = rgb(dst.get(), const_cast<Pixel *>(image.frames[frame].pixels.data()));
+    const auto &pixels = image.frames[frame].pixels;
+    std::vector<Pixel> opaque;
+    if (!options.preserve_alpha) {
+        opaque.reserve(pixels.size());
+        for (const auto pixel : pixels)
+            opaque.push_back(over(pixel, Pixel{255, 255, 255, 255}));
+    }
+    const auto &input = options.preserve_alpha ? pixels : opaque;
+    auto rgba = rgb(dst.get(), const_cast<Pixel *>(input.data()));
+    rgba.ignoreAlpha = !options.preserve_alpha;
     check(avifImageRGBToYUV(dst.get(), &rgba));
-    encoder->maxThreads = 4;
-    encoder->speed = 7;
-    encoder->quality = static_cast<int>(quality);
+    encoder->maxThreads = static_cast<int>(avif_thread_count(options));
+    encoder->speed = 10 - static_cast<int>(options.level);
+    encoder->autoTiling = AVIF_FALSE;
+    if (options.skip_patterns && !options.lossless)
+        check(avifEncoderSetCodecSpecificOption(encoder.get(), "enable-intrabc", "0"));
+    encoder->quality = options.lossless ? AVIF_QUALITY_LOSSLESS : static_cast<int>(options.quality);
     encoder->qualityAlpha = 100;
     avifRWData data = AVIF_DATA_EMPTY;
     std::unique_ptr<avifRWData, decltype(&avifRWDataFree)> allocation(&data, avifRWDataFree);
     check(avifEncoderWrite(encoder.get(), dst.get(), &data));
     if (!data.size || data.size > 512ull * 1024 * 1024)
         throw std::runtime_error("Invalid AVIF output size");
+    if (options.lossless) {
+        auto restored =
+            decode_avif({data.data, data.size}, input.size() * sizeof(Pixel), {}, encoder->maxThreads);
+        if (restored.frames.front().pixels != input)
+            throw std::runtime_error("Lossless AVIF pixel verification failed");
+    }
     return {data.data, data.data + data.size};
 }
 } // namespace gvn

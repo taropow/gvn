@@ -39,10 +39,23 @@ enum : DWORD {
     WebpAlpha,
     WebpMatte,
     Avif = 30700,
-    AvifQuality
+    AvifQuality,
+    AvifLossy,
+    AvifLossless,
+    AvifQualitySlider,
+    AvifQualityLabel,
+    AvifLevel,
+    AvifLevelSlider,
+    AvifCpu,
+    AvifCpuValue,
+    AvifAuto,
+    AvifSkip,
+    AvifAlpha,
+    AvifSize
 };
 }
 // Native common save dialog plus per-format controls. Cancel leaves options unchanged.
 std::filesystem::path choose_save_file(HWND owner, const std::filesystem::path &folder,
-                                       const std::wstring &suggested, SaveOptions &options);
+                                       const std::wstring &suggested, SaveOptions &options,
+                                       AvifSavePreview *preview = nullptr);
 } // namespace gvn
