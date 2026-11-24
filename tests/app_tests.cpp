@@ -7097,6 +7097,48 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
         for(unsigned y=0;y<30;++y)for(unsigned x=0;x<35;++x)
             CHECK(app.image->frames[0].pixels[y*35+x]==source.frames[0].pixels[(y+10)*100+x+19]);
     }
+    void crop_anchor_round_trips_in_both_precision_modes() {
+        using namespace editor_id;
+        app.replace(new_image(320,200),false,true);
+        app.selection={80,55,160,90};
+        command(ToolCrop);
+        const auto control=[&](int id){return app.editor_chrome.control(id);};
+        const auto edit=[&](int id,double value){
+            SetWindowTextW(control(id),std::to_wstring(value).c_str());
+            app.editor_notification(id,EN_KILLFOCUS);
+        };
+        const auto initial=app.cropping->box;
+        for(bool decimals:{false,true}){
+            if(decimals)SendMessageW(control(CropDecimal),BM_CLICK,0,0);
+            CHECK(app.editor_chrome.crop_decimal()==decimals);
+            for(int anchor=0;anchor<9;++anchor) {
+                SendMessageW(control(Anchor),CB_SETCURSEL,anchor,0);
+                const auto point=[&]{
+                    const auto &b=app.cropping->box;
+                    return b.point((anchor%3-1)*b.width/2,(anchor/3-1)*b.height/2);
+                };
+                const auto fixed=point();
+                for(double angle:{0.,15.,-20.}) {
+                    edit(Angle,angle);
+                    for(int k=0;k<8;++k)for(int id:{W,H})for(int sign:{1,-1}) {
+                        CHECK(app.editor_chrome.wheel_control(id,sign*WHEEL_DELTA));
+                        auto p=point();CHECK(std::hypot(p.x-fixed.x,p.y-fixed.y)<1e-8);
+                        CHECK(app.editor_chrome.wheel_control(id,-sign*WHEEL_DELTA));
+                        p=point();CHECK(std::hypot(p.x-fixed.x,p.y-fixed.y)<1e-8);
+                        CHECK(std::abs(app.cropping->box.width-initial.width)<1e-8);
+                        CHECK(std::abs(app.cropping->box.height-initial.height)<1e-8);
+                    }
+                }
+                edit(Angle,0);
+                app.apply_editor_bounds();
+                CHECK(std::hypot(app.cropping->box.cx-initial.cx,app.cropping->box.cy-initial.cy)<1e-8);
+            }
+        }
+        edit(Angle,2.25);edit(Scale,62.5);
+        CHECK(app.cropping->box.angle==2.25&&app.cropping->scale==0.625);
+        app.commit_crop();CHECK(app.image->width==100&&app.image->height==56);
+        command(ToolCrop);CHECK(!app.editor_chrome.crop_decimal());app.cancel_crop();
+    }
     void crop_precision_edges_zoom_wheel_and_persistence() {
         using namespace editor_id;
         ShowWindow(app.hwnd,SW_SHOWNOACTIVATE);
@@ -7740,6 +7782,7 @@ APP_TEST(multiple_undo_save_retarget_and_document_boundaries)
 APP_TEST(crop_main_toolbar_starts_visual_bounds_and_preserves_cancel_apply_undo)
 APP_TEST(skitch_crop_handles_numeric_bounds_buttons_cancel_apply_undo)
 APP_TEST(crop_uses_whole_source_pixels)
+APP_TEST(crop_anchor_round_trips_in_both_precision_modes)
 APP_TEST(crop_precision_edges_zoom_wheel_and_persistence)
 APP_TEST(crop_precision_close_saves_focused_zoom_and_keeps_last_valid_value)
 APP_TEST(crop_overflow_scrollbars_and_wheels_pan_without_changing_the_crop)

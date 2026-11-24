@@ -3,6 +3,7 @@
 #include "saving.h"
 #include <windows.h>
 #include <map>
+#include <cmath>
 namespace gvn {
 namespace editor_id {
 enum : int { Color=7000, Width, Opacity, Font, TextSize, Text, X, Y, W, H, Angle, Scale, Anchor,
@@ -11,7 +12,7 @@ enum : int { Color=7000, Width, Opacity, Font, TextSize, Text, X, Y, W, H, Angle
     TempPath,
     CropZoom, CropZoomPercent, CropZoom0, CropZoom1, CropZoom2, CropZoom3, CropZoom4, CropZoom5, CropZoom6, CropZoom7, CropZoom8,
     CropTop, CropLeft, CropRight, CropBottom,
-    CropTopMinus, CropTopPlus, CropLeftMinus, CropLeftPlus, CropRightMinus, CropRightPlus, CropBottomMinus, CropBottomPlus, Last };
+    CropTopMinus, CropTopPlus, CropLeftMinus, CropLeftPlus, CropRightMinus, CropRightPlus, CropBottomMinus, CropBottomPlus, CropDecimal, Last };
 constexpr int CropWheelChange=0x7f01;
 }
 enum class EditorPanel { None, Pen, Text, Crop, Transform };
@@ -60,6 +61,9 @@ class EditorChrome {
     void crop_bounds(const FloatingBox &,unsigned image_width,unsigned image_height);
     void crop_zoom(double percent);
     double crop_zoom() const {return number(editor_id::CropZoom,100,5000);}
+    bool crop_decimal() const {return SendMessageW(control(editor_id::CropDecimal),BM_GETCHECK,0,0)==BST_CHECKED;}
+    int crop_anchor() const {return int(SendMessageW(control(editor_id::Anchor),CB_GETCURSEL,0,0));}
+    double crop_value(double n) const {const double factor=crop_decimal()?100.:1.;return std::round(n*factor)/factor;}
     double crop_edge(int id) const {return number(id,-1e7,1e7);}
     bool wheel(WPARAM,LPARAM);
     bool wheel_control(int id,int delta);

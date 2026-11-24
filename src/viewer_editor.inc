@@ -34,6 +34,7 @@
         const Rect bounds=selection.empty()?Rect{0,0,int(image->width),int(image->height)}:Rect{selection.x,selection.y,selection.w,selection.h};
         CropPreview next{image,{bounds.x+bounds.w/2.,bounds.y+bounds.h/2.,double(bounds.w),double(bounds.h),0},selection,player,1};
         cropping=std::move(next);selection={};player.playing=false;KillTimer(hwnd,2);layout();
+        SendMessageW(editor_chrome.control(editor_id::CropDecimal),BM_SETCHECK,BST_UNCHECKED,0);
         editor_chrome.crop_zoom(settings.crop_precision_zoom);update();
     }
     void keep_moved_crop_edges_visible(const FloatingBox &before, const FloatingBox &after) {
@@ -154,8 +155,8 @@
         using namespace editor_id;
         if(!cropping)return;
         auto box=cropping->box;
-        if(id==X)box.cx=editor_chrome.number(X,-1e7,1e7)+box.width/2;
-        else if(id==Y)box.cy=editor_chrome.number(Y,-1e7,1e7)+box.height/2;
+        if(id==X){const auto x=editor_chrome.number(X,-1e7,1e7);if(x!=editor_chrome.crop_value(box.cx-box.width/2))box.cx=x+box.width/2;}
+        else if(id==Y){const auto y=editor_chrome.number(Y,-1e7,1e7);if(y!=editor_chrome.crop_value(box.cy-box.height/2))box.cy=y+box.height/2;}
         else if(id==Scale){cropping->scale=editor_chrome.output_scale();update();return;}
         else {
             const double width=id==W?editor_chrome.number(W,1,65535):box.width;
@@ -164,7 +165,7 @@
             const auto anchor=int(SendMessageW(editor_chrome.control(Anchor),CB_GETCURSEL,0,0));
             box=resize_box_at_anchor(box,width,height,angle,anchor);
         }
-        box.align_crop_origin();
+
         if(!box.valid())throw std::invalid_argument("Invalid edit bounds");
         cropping->box=box;update();
     }
@@ -195,6 +196,15 @@
         // Editing native text fields must keep their keyboard focus and IME.
         if(cropping){
             try{
+                if(id==CropDecimal&&code==BN_CLICKED){
+                    if(!editor_chrome.crop_decimal()){
+                        auto &b=cropping->box;
+                        b=resize_box_at_anchor(b,std::round(b.width),std::round(b.height),std::round(b.angle),editor_chrome.crop_anchor());
+                        b.cx=std::round(b.cx-b.width/2)+b.width/2;b.cy=std::round(b.cy-b.height/2)+b.height/2;
+                        cropping->scale=std::round(cropping->scale*100)/100;
+                    }
+                    update();return;
+                }
                 if(id>=CropZoom0&&id<=CropZoom8&&code==BN_CLICKED){
                     const int index=id-CropZoom0;
                     if(index!=4)crop_zoom_changed();
@@ -209,10 +219,13 @@
                 case CropBottomMinus:edge=CropBottom;delta=-1;break;case CropBottomPlus:edge=CropBottom;delta=1;break;
                 default:break;
                 }
-                if(edge&&code==BN_CLICKED){crop_adjust_edge(edge,delta);editor_chrome.error(L"");return;}
+                if(edge&&code==BN_CLICKED){crop_adjust_edge(edge,delta*(editor_chrome.crop_decimal()?0.1:1.));editor_chrome.error(L"");return;}
                 if((id==CropTop||id==CropLeft||id==CropRight||id==CropBottom)&&(code==EN_KILLFOCUS||code==CropWheelChange)){
                     if(std::abs(std::remainder(cropping->box.angle,360.))<1e-8)
-                        crop_adjust_edge(id,editor_chrome.crop_edge(id)-crop_edge_amount(id));
+                        {
+                            const double current=crop_edge_amount(id), entered=editor_chrome.crop_edge(id);
+                            if(std::abs(entered-editor_chrome.crop_value(current))>1e-7)crop_adjust_edge(id,entered-current);
+                        }
                     editor_chrome.error(L"");return;
                 }
             }catch(const std::exception &e){editor_chrome.error(widen(e.what()));return;}

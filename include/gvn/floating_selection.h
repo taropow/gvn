@@ -17,7 +17,7 @@ struct FloatingDrag {
     FloatingBox initial;
     FloatPoint start;
     int hit{FloatNone};
-    FloatingBox moved(FloatPoint, bool constrain=false, bool crop_pixels=false) const;
+    FloatingBox moved(FloatPoint, bool constrain=false, bool crop_pixels=false, int rotation_anchor=4, bool decimals=false) const;
 };
 Image paste_floating(const Image &base,const Image &source,const FloatingBox &,const EditMemory &memory={});
 } // namespace gvn

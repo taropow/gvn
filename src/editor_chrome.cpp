@@ -78,6 +78,7 @@ void EditorChrome::create(HWND parent,bool editing){
     add(Anchor,L"COMBOBOX",L"",CBS_DROPDOWNLIST|CBS_OWNERDRAWFIXED|CBS_HASSTRINGS|WS_VSCROLL,top);
     for(auto label:{L"基準：左上",L"基準：上",L"基準：右上",L"基準：左",L"基準：中央",L"基準：右",L"基準：左下",L"基準：下",L"基準：右下"})SendMessageW(control(Anchor),CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label));
     SendMessageW(control(Anchor),CB_SETCURSEL,4,0);
+    add(CropDecimal,L"BUTTON",L"小数点を使用する",BS_AUTOCHECKBOX,top);
     field(CropZoom,L"倍率調整",L"1600");
     labels[CropZoomPercent]=CreateWindowW(L"STATIC",L"%",WS_CHILD|SS_CENTERIMAGE|SS_RIGHT,0,0,1,1,top,nullptr,cls.hInstance,nullptr);
     if(font)SendMessageW(labels[CropZoomPercent],WM_SETFONT,reinterpret_cast<WPARAM>(font),FALSE);
@@ -207,7 +208,7 @@ bool EditorChrome::wheel_control(int id,int delta){
     if(id==CropZoom){minimum=100;maximum=5000;}
     try {
         const auto value=number(id,minimum,maximum);
-        const auto next=std::clamp(value+steps,minimum,maximum);
+        const auto next=std::clamp(value+steps*(id!=CropZoom&&crop_decimal()?0.1:1.),minimum,maximum);
         if(next!=value){
             filling=true;put(id,numeric(next));filling=false;
             SendMessageW(owner,WM_COMMAND,MAKEWPARAM(id,CropWheelChange),reinterpret_cast<LPARAM>(control(id)));
@@ -221,7 +222,7 @@ int EditorChrome::top_height(int width,UINT dpi,EditorPanel mode,bool applying,b
     const bool narrow=logical<640,geometry=mode==EditorPanel::Crop||mode==EditorPanel::Transform;
     const int offset=applying&&narrow?34:0;
     const int base=geometry?(narrow?(mode==EditorPanel::Crop&&logical<390?160:126)+offset:84):38;
-    if(mode==EditorPanel::Crop)return MulDiv(logical>=1180?122:base+(logical>=450?116:228),dpi,96);
+    if(mode==EditorPanel::Crop)return MulDiv(logical>=1180?122:base+26+(logical>=450?116:228),dpi,96);
     return MulDiv(base,dpi,96);
 }
 int EditorChrome::layout_top(HWND parent,int width,int y,UINT new_dpi,bool visible,EditorPanel mode,bool applying){
@@ -263,7 +264,8 @@ int EditorChrome::layout_top(HWND parent,int width,int y,UINT new_dpi,bool visib
         if(mode==EditorPanel::Crop){
             const bool beside=logical>=1180,split=!beside&&logical<450;
             const int base=narrow?(logical<390?160:126)+offset:84;
-            const int nx=beside?520:8,ny=beside?6:base;
+            place(CropDecimal,8,beside?77:base-4,160,23);
+            const int nx=beside?520:8,ny=beside?6:base+26;
             shown.push_back(labels[CropZoom]);position(labels[CropZoom],px(nx),px(ny),px(70),px(26));
             place(CropZoom,nx+72,ny,60);
             shown.push_back(labels[CropZoomPercent]);position(labels[CropZoomPercent],px(nx+134),px(ny),px(16),px(26));
@@ -323,7 +325,7 @@ bool EditorChrome::notification(int id,int code){
 }
 double EditorChrome::number(int id,double minimum,double maximum) const {const auto value=text(id);wchar_t *end{};const auto n=wcstod(value.c_str(),&end);
     while(end&&iswspace(*end))++end;if(value.empty()||!end||*end||!std::isfinite(n)||n<minimum||n>maximum)throw std::invalid_argument("数値の範囲を確認してください。");
-    if(panel==EditorPanel::Crop&&((id>=X&&id<=H)||(id>=CropTop&&id<=CropBottom)))return std::round(n);
+    if(panel==EditorPanel::Crop&&((id>=X&&id<=Scale)||(id>=CropTop&&id<=CropBottom)))return crop_value(n);
     return n;}
 AnnotationEffects EditorChrome::effects() const {AnnotationEffects e;e.outline=SendMessageW(control(Outline),BM_GETCHECK,0,0)==BST_CHECKED;e.shadow=SendMessageW(control(Shadow),BM_GETCHECK,0,0)==BST_CHECKED;
     if(e.outline){e.outline_width=number(OutlineWidth,1,16);e.outline_color=outline_color;}
@@ -332,7 +334,7 @@ PenStyle EditorChrome::pen() const {auto p=color;p.a=uint8_t(std::lround(number(
 Image EditorChrome::text_image(const EditMemory &memory) const {return make_text_stamp(text(Text),text(Font),number(TextSize,1,512),color,memory,effects());}
 void EditorChrome::bounds(const FloatingBox &box,double scale){if(!top)return;filling=true;
     for(auto [id,value]:{std::pair{X,box.cx-box.width/2},{Y,box.cy-box.height/2},{W,box.width},{H,box.height},{Angle,box.angle},{Scale,scale*100}})
-        if(GetFocus()!=control(id))put(id,panel==EditorPanel::Crop&&id>=X&&id<=H?std::to_wstring(std::llround(value)):numeric(value));
+        if(GetFocus()!=control(id))put(id,numeric(panel==EditorPanel::Crop?crop_value(value):value));
     filling=false;}
 void EditorChrome::crop_bounds(const FloatingBox &box,unsigned image_width,unsigned image_height){
     if(!top||!control(CropTop))return;
@@ -340,7 +342,7 @@ void EditorChrome::crop_bounds(const FloatingBox &box,unsigned image_width,unsig
     filling=true;
     for(auto [id,value]:{std::pair{CropTop,box.cy-box.height/2}, {CropLeft,box.cx-box.width/2},
                          {CropRight,double(image_width)-(box.cx+box.width/2)}, {CropBottom,double(image_height)-(box.cy+box.height/2)}}){
-        if(aligned){if(!IsWindowEnabled(control(id)))EnableWindow(control(id),TRUE);if(GetFocus()!=control(id))put(id,std::to_wstring(std::llround(value)));}
+        if(aligned){if(!IsWindowEnabled(control(id)))EnableWindow(control(id),TRUE);if(GetFocus()!=control(id))put(id,numeric(crop_value(value)));}
         else {if(IsWindowEnabled(control(id)))EnableWindow(control(id),FALSE);put(id,L"—");}
     }
     filling=false;
@@ -349,11 +351,11 @@ void EditorChrome::crop_zoom(double percent){if(!control(CropZoom))return;if(Get
 FloatingBox EditorChrome::edited_bounds(const FloatingBox &initial) const {
     const auto anchor=int(SendMessageW(control(Anchor),CB_GETCURSEL,0,0));auto box=resize_box_at_anchor(initial,number(W,1,65535),number(H,1,65535),number(Angle,-360000,360000),anchor);
     // X/Y are the axis-aligned center-offset coordinates shown in the controls.
-    const auto displayed=[this](double value){return panel==EditorPanel::Crop?std::round(value):value;};
+    const auto displayed=[this](double value){return panel==EditorPanel::Crop?crop_value(value):value;};
     const auto x=number(X,-1e7,1e7),y=number(Y,-1e7,1e7);
-    if(std::abs(x-displayed(initial.cx-initial.width/2))>.011)box.cx=x+box.width/2;
-    if(std::abs(y-displayed(initial.cy-initial.height/2))>.011)box.cy=y+box.height/2;
-    if(panel==EditorPanel::Crop)box.align_crop_origin();
+    const double tolerance=panel==EditorPanel::Crop?1e-7:.011;
+    if(std::abs(x-displayed(initial.cx-initial.width/2))>tolerance)box.cx=x+box.width/2;
+    if(std::abs(y-displayed(initial.cy-initial.height/2))>tolerance)box.cy=y+box.height/2;
     return box;
 }
 std::wstring EditorChrome::timestamp_name(const SYSTEMTIME &when){

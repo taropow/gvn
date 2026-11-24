@@ -51,18 +51,22 @@ int floating_hit(const FloatingBox &box,FloatPoint p,double tolerance) {
     const auto local=box.local(p);
     return std::abs(local.x)<=box.width/2&&std::abs(local.y)<=box.height/2?FloatMove:FloatRotate;
 }
-FloatingBox FloatingDrag::moved(FloatPoint p,bool constrain,bool crop_pixels) const {
+FloatingBox FloatingDrag::moved(FloatPoint p,bool constrain,bool crop_pixels,int rotation_anchor,bool decimals) const {
+    const auto quantize=[&](double n){const double factor=decimals?100.:1.;return crop_pixels?std::round(n*factor)/factor:n;};
     auto box=initial;if(hit==FloatNone)return box;
     if(hit==FloatMove){
         const auto dx=p.x-start.x,dy=p.y-start.y;
-        box.cx+=crop_pixels?std::round(dx):dx;
-        box.cy+=crop_pixels?std::round(dy):dy;
+        box.cx+=quantize(dx);
+        box.cy+=quantize(dy);
     }
     else if(hit==FloatRotate){
-        if(std::hypot(p.x-box.cx,p.y-box.cy)<1e-9)return box;
-        const auto a=std::atan2(start.y-box.cy,start.x-box.cx),b=std::atan2(p.y-box.cy,p.x-box.cx);
+        const double ox=(rotation_anchor%3-1)*box.width/2,oy=(rotation_anchor/3-1)*box.height/2;
+        const auto pivot=initial.point(ox,oy);
+        if(std::hypot(p.x-pivot.x,p.y-pivot.y)<1e-9)return box;
+        const auto a=std::atan2(start.y-pivot.y,start.x-pivot.x),b=std::atan2(p.y-pivot.y,p.x-pivot.x);
         box.angle=std::remainder(initial.angle+(b-a)*180/std::numbers::pi,360.);
-        if(constrain)box.angle=std::round(box.angle/15)*15;
+        box.angle=constrain?std::round(box.angle/15)*15:quantize(box.angle);
+        const auto after=box.point(ox,oy);box.cx+=pivot.x-after.x;box.cy+=pivot.y-after.y;
     }else if(hit>=0&&hit<8){
         const auto from=initial.local(start),to=initial.local(p),d=directions[hit];
         auto width=std::clamp(initial.width+d.x*(to.x-from.x),1.,65535.);
@@ -73,11 +77,11 @@ FloatingBox FloatingDrag::moved(FloatPoint p,bool constrain,bool crop_pixels) co
             scale=std::clamp(scale,std::max(1/initial.width,1/initial.height),std::min(65535/initial.width,65535/initial.height));
             width=initial.width*scale;height=initial.height*scale;
         }
-        if(crop_pixels){width=std::round(width);height=std::round(height);}
+        width=quantize(width);height=quantize(height);
         const auto center=initial.point(d.x*(width-initial.width)/2,d.y*(height-initial.height)/2);
         box.cx=center.x;box.cy=center.y;box.width=width;box.height=height;
     }
-    if(crop_pixels)box.align_crop_origin();
+
     return box.valid()?box:initial;
 }
 Image paste_floating(const Image &base,const Image &source,const FloatingBox &box,const EditMemory &memory) {
