@@ -7122,6 +7122,9 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
                     edit(Angle,angle);
                     for(int k=0;k<8;++k)for(int id:{W,H})for(int sign:{1,-1}) {
                         CHECK(app.editor_chrome.wheel_control(id,sign*WHEEL_DELTA));
+                        const auto before=id==W?initial.width:initial.height;
+                        const auto changed=id==W?app.cropping->box.width:app.cropping->box.height;
+                        CHECK(std::abs(changed-before-sign*(decimals?0.1:1.0))<1e-8);
                         auto p=point();CHECK(std::hypot(p.x-fixed.x,p.y-fixed.y)<1e-8);
                         CHECK(app.editor_chrome.wheel_control(id,-sign*WHEEL_DELTA));
                         p=point();CHECK(std::hypot(p.x-fixed.x,p.y-fixed.y)<1e-8);
@@ -7134,6 +7137,11 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
                 CHECK(std::hypot(app.cropping->box.cx-initial.cx,app.cropping->box.cy-initial.cy)<1e-8);
             }
         }
+        const auto old_width=app.cropping->box.width;
+        SendMessageW(control(CropRightPlus),BM_CLICK,0,0);
+        CHECK(std::abs(app.cropping->box.width-old_width+0.1)<1e-8);
+        SendMessageW(control(CropRightMinus),BM_CLICK,0,0);
+        CHECK(std::abs(app.cropping->box.width-old_width)<1e-8);
         edit(Angle,2.25);edit(Scale,62.5);
         CHECK(app.cropping->box.angle==2.25&&app.cropping->scale==0.625);
         app.commit_crop();CHECK(app.image->width==100&&app.image->height==56);
