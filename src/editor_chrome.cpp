@@ -153,6 +153,10 @@ LRESULT CALLBACK EditorChrome::drag_procedure(HWND child,UINT message,WPARAM w,L
 LRESULT CALLBACK EditorChrome::wheel_procedure(HWND child,UINT message,WPARAM w,LPARAM l,UINT_PTR,DWORD_PTR data){
     auto self=reinterpret_cast<EditorChrome *>(data);
     if(message==WM_MOUSEWHEEL&&self->wheel(w,l))return 0;
+    if(self->panel==EditorPanel::Crop&&(message==WM_MOUSEWHEEL||message==WM_MOUSEHWHEEL)){
+        const POINT point{GET_X_LPARAM(l),GET_Y_LPARAM(l)};
+        if(WindowFromPoint(point)==self->owner)return SendMessageW(self->owner,message,w,l);
+    }
     return DefSubclassProc(child,message,w,l);
 }
 bool EditorChrome::wheel(WPARAM w,LPARAM l){

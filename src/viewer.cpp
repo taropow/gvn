@@ -716,7 +716,7 @@ class App {
                     ((editor_mode||floating||cropping)?editor_chrome.measure_top(client_width,dpi,panel,floating||cropping):0);
                 const int lower=(status_shown?measure_status_height(dpi,true):0)+
                     (image->animated()?playback.measure_height(client_width,dpi):0);
-                const int horizontal=settings.scrollbars&&image_w>client_width?
+                const int horizontal=(cropping||settings.scrollbars)&&image_w>client_width?
                     GetSystemMetricsForDpi(SM_CYHSCROLL,dpi):0;
                 height=std::max(image_h+extra_y+upper+lower+horizontal,static_cast<int>(minimum.cy));
                 if(mode==4)
@@ -905,7 +905,7 @@ class App {
         result.cy = std::max(
             result.cy,
             static_cast<LONG>(upper + crop_options + lower + px(crop?160:64) + extra_y +
-                              (settings.scrollbars ? GetSystemMetricsForDpi(SM_CXVSCROLL, dpi) : 0)));
+                              ((crop || settings.scrollbars) ? GetSystemMetricsForDpi(SM_CYHSCROLL, dpi) : 0)));
         const auto work = monitor_info(hwnd).rcWork;
         result.cx = std::min(result.cx, work.right - work.left);
         result.cy = std::min(result.cy, work.bottom - work.top);
@@ -1005,7 +1005,7 @@ class App {
         const int height = std::max(1L, client.bottom - top - bottom);
         const int thickness = GetSystemMetricsForDpi(SM_CXVSCROLL, GetDpiForWindow(hwnd));
         const auto bars = arrange_scrollbars(
-            view, width, height, thickness, image && (full ? settings.full_scrollbars : settings.scrollbars));
+            view, width, height, thickness, image && (cropping || (full ? settings.full_scrollbars : settings.scrollbars)));
         if (canvas_width != width || canvas_height != height || canvas_top != top ||canvas_left!=left||
             canvas_thickness != thickness || bars.horizontal != canvas_bars.horizontal ||
             bars.vertical != canvas_bars.vertical) {
@@ -4050,13 +4050,22 @@ class App {
         const auto mods = pointer_modifiers(flags);
         auto &accumulator = horizontal ? wheel_horizontal : wheel_vertical;
         auto &context = wheel_context[horizontal ? 1 : 0];
+        const int threshold = settings.mouse.slow_wheel ? WHEEL_DELTA * 2 : WHEEL_DELTA;
+        if (cropping && !held && !mods && (canvas_bars.horizontal || canvas_bars.vertical) &&
+            point.x >= 0 && point.x < canvas_width && point.y >= top && point.y < top + canvas_height) {
+            // Fractional wheel deltas from touchpads pan by the same fraction of a step.
+            const double distance = double(delta) * settings.mouse.wheel_scroll / threshold;
+            accumulator = 0;
+            if (horizontal && canvas_bars.horizontal) scroll(-distance, 0);
+            if (!horizontal && canvas_bars.vertical) scroll(0, distance);
+            return;
+        }
         const auto current = held | (mods << 5);
         if (context != current) {
             accumulator = 0;
             context = current;
         }
         accumulator += delta;
-        const int threshold = settings.mouse.slow_wheel ? WHEEL_DELTA * 2 : WHEEL_DELTA;
         while (std::abs(accumulator) >= threshold) {
             const bool positive = accumulator > 0;
             accumulator += positive ? -threshold : threshold;

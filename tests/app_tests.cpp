@@ -7213,6 +7213,64 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
             close_with_focused_zoom(out_of_range,L"5001",2100,2100);
         }
     }
+    void crop_overflow_scrollbars_and_wheels_pan_without_changing_the_crop() {
+        using namespace editor_id;
+        ShowWindow(app.hwnd,SW_SHOWNOACTIVATE);
+        CHECK(SetWindowPos(app.hwnd,nullptr,0,0,1000,800,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE));
+        app.settings.scrollbars=app.settings.full_scrollbars=false;
+        app.settings.mouse.basic_wheel(true);
+        app.settings.mouse.slow_wheel=false;
+        app.settings.mouse.wheel_scroll=60;
+        app.replace(new_image(320,200),false,true);
+        app.selection={40,30,120,80};
+        command(ToolCrop);
+        app.crop_zoom_button(4);
+        CHECK(!app.canvas_bars.horizontal&&!app.canvas_bars.vertical);
+        app.crop_zoom_point({160,100},1200);
+        CHECK(skitch_visible(app.canvas_horizontal)&&skitch_visible(app.canvas_vertical));
+        const auto original=app.cropping->box;
+        const auto wheel=[&](UINT msg,int delta){
+            POINT p{app.left+int(app.view.width/2),app.top+int(app.view.height/2)};
+            ClientToScreen(app.hwnd,&p);
+            SendMessageW(app.hwnd,msg,MAKEWPARAM(0,delta),MAKELPARAM(p.x,p.y));
+        };
+        const auto pos=[](HWND bar){return GetScrollPos(bar,SB_CTL);};
+        const auto horizontal=app.canvas_horizontal,vertical=app.canvas_vertical;
+        const int x=pos(horizontal),y=pos(vertical);
+        SetFocus(app.editor_chrome.control(X));
+        wheel(WM_MOUSEWHEEL,-WHEEL_DELTA/2);
+        CHECK(pos(vertical)==y+30&&pos(horizontal)==x);
+        wheel(WM_MOUSEHWHEEL,WHEEL_DELTA);
+        CHECK(pos(horizontal)==x+60&&pos(vertical)==y+30);
+        wheel(WM_MOUSEHWHEEL,-WHEEL_DELTA);
+        wheel(WM_MOUSEWHEEL,WHEEL_DELTA/2);
+        CHECK(pos(horizontal)==x&&pos(vertical)==y&&GetFocus()==app.editor_chrome.control(X));
+        SendMessageW(app.hwnd,WM_HSCROLL,SB_PAGERIGHT,reinterpret_cast<LPARAM>(horizontal));
+        SendMessageW(app.hwnd,WM_VSCROLL,SB_LINEDOWN,reinterpret_cast<LPARAM>(vertical));
+        CHECK(pos(horizontal)>x&&pos(vertical)>y);
+        CHECK(app.cropping&&app.cropping->box.cx==original.cx&&app.cropping->box.cy==original.cy);
+        CHECK(app.cropping->box.width==original.width&&app.cropping->box.height==original.height&&app.view.scale==12);
+        command(Fullscreen);app.crop_zoom_point({160,100},5000);
+        CHECK(app.cropping&&app.canvas_bars.horizontal&&app.canvas_bars.vertical);
+        command(Fullscreen);
+        command(CancelSelection);
+        CHECK(!app.cropping&&!app.canvas_bars.horizontal&&!app.canvas_bars.vertical);
+        CHECK(!app.settings.scrollbars&&!app.settings.full_scrollbars);
+
+        for(bool wide:{true,false}){
+            app.replace(new_image(wide?320:1,wide?1:320),false,true);
+            command(ToolCrop);app.crop_zoom_point({wide?160.:.5,wide?.5:160.},1200);
+            CHECK(app.canvas_bars.horizontal==wide&&app.canvas_bars.vertical==!wide);
+            const auto px=app.view.pan_x,py=app.view.pan_y;
+            wheel(wide?WM_MOUSEWHEEL:WM_MOUSEHWHEEL,WHEEL_DELTA);
+            CHECK(app.cropping&&app.view.scale==12&&app.view.pan_x==px&&app.view.pan_y==py);
+            wheel(wide?WM_MOUSEHWHEEL:WM_MOUSEWHEEL,WHEEL_DELTA);
+            CHECK(wide?app.view.pan_x<px:app.view.pan_y>py);
+            app.crop_zoom_button(4);
+            CHECK(!skitch_visible(horizontal)&&!skitch_visible(vertical));
+            command(CancelSelection);
+        }
+    }
     void crop_precision_small_window_keeps_image_and_status_visible() {
         ShowWindow(app.hwnd,SW_SHOWNOACTIVATE);
         app.settings.confirm_unsaved=false;
@@ -7684,6 +7742,7 @@ APP_TEST(skitch_crop_handles_numeric_bounds_buttons_cancel_apply_undo)
 APP_TEST(crop_uses_whole_source_pixels)
 APP_TEST(crop_precision_edges_zoom_wheel_and_persistence)
 APP_TEST(crop_precision_close_saves_focused_zoom_and_keeps_last_valid_value)
+APP_TEST(crop_overflow_scrollbars_and_wheels_pan_without_changing_the_crop)
 APP_TEST(crop_precision_small_window_keeps_image_and_status_visible)
 APP_TEST(crop_precision_layout_fits_and_numbers_align)
 APP_TEST(skitch_bottom_export_moves_status_icon_names_formats_and_ole_payload)
