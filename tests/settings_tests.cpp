@@ -1748,6 +1748,20 @@ TEST(command_feedback_settings_defaults_persist_and_clamp){
     std::filesystem::remove(path);
 }
 
+TEST(crop_precision_zoom_defaults_persists_and_clamps){
+    Settings value;CHECK(value.crop_precision_zoom==1600);
+    const auto path=std::filesystem::temp_directory_path()/(L"gvn-crop-precision-settings-"+std::to_wstring(GetCurrentProcessId())+L".ini");
+    value.crop_precision_zoom=2301;value.zoom_step=45;value.save(path);
+    // Rewriting another section as an older application instance must not erase this setting.
+    CHECK(WritePrivateProfileSectionW(L"Viewer",L"zoom_step=45\0\0",path.c_str()));
+    Settings restored;restored.load(path);CHECK(restored.crop_precision_zoom==2301&&restored.zoom_step==45);
+    for(const auto zoom:{100,1600,5000}){value.crop_precision_zoom=zoom;value.save(path);restored.load(path);CHECK(restored.crop_precision_zoom==zoom);}
+    CHECK(WritePrivateProfileStringW(L"CropPrecision",L"zoom",L"1",path.c_str()));restored.load(path);CHECK(restored.crop_precision_zoom==100);
+    CHECK(WritePrivateProfileStringW(L"CropPrecision",L"zoom",L"99999",path.c_str()));restored.load(path);CHECK(restored.crop_precision_zoom==5000);
+    CHECK(WritePrivateProfileStringW(L"CropPrecision",L"zoom",L"broken",path.c_str()));Settings invalid;invalid.load(path);CHECK(invalid.crop_precision_zoom==1600);
+    std::filesystem::remove(path);
+}
+
 TEST(context_menu_defaults_roundtrip_and_validation_preserve_custom_bindings){
     const auto path=std::filesystem::temp_directory_path()/(L"GVN-context-"+std::to_wstring(GetCurrentProcessId())+L".ini");
     Settings s;CHECK(s.context_menu_mode==0&&s.context_menu_items==default_context_items());

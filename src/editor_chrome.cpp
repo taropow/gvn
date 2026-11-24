@@ -7,6 +7,7 @@
 #include <sstream>
 #include <iomanip>
 #include <cmath>
+#include <algorithm>
 namespace gvn {
 namespace {
 using namespace editor_id;
@@ -62,7 +63,8 @@ void EditorChrome::create(HWND parent,bool editing){
     if(!editing||control(Width))return;
     auto field=[&](int id,const wchar_t *label,const wchar_t *value){labels[id]=CreateWindowW(L"STATIC",label,WS_CHILD|SS_CENTERIMAGE,0,0,1,1,top,nullptr,cls.hInstance,nullptr);
         if(font)SendMessageW(labels[id],WM_SETFONT,reinterpret_cast<WPARAM>(font),FALSE);
-        add(id,L"EDIT",value,ES_AUTOHSCROLL,top);SendMessageW(control(id),EM_SETLIMITTEXT,32,0);};
+        const bool right=(id>=X&&id<=Scale)||id==CropZoom||(id>=CropTop&&id<=CropBottom);
+        add(id,L"EDIT",value,ES_AUTOHSCROLL|(right?ES_RIGHT:0),top);SendMessageW(control(id),EM_SETLIMITTEXT,32,0);};
     add(Color,L"BUTTON",L"色",BS_OWNERDRAW,top);field(Width,L"線幅",L"6");field(Opacity,L"不透明度",L"100");
     add(Font,L"COMBOBOX",L"",CBS_DROPDOWN|WS_VSCROLL,top);
     for(auto value:{L"Yu Gothic UI",L"Meiryo",L"Arial",L"MS UI Gothic"})SendMessageW(control(Font),CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
@@ -76,6 +78,15 @@ void EditorChrome::create(HWND parent,bool editing){
     add(Anchor,L"COMBOBOX",L"",CBS_DROPDOWNLIST|CBS_OWNERDRAWFIXED|CBS_HASSTRINGS|WS_VSCROLL,top);
     for(auto label:{L"基準：左上",L"基準：上",L"基準：右上",L"基準：左",L"基準：中央",L"基準：右",L"基準：左下",L"基準：下",L"基準：右下"})SendMessageW(control(Anchor),CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label));
     SendMessageW(control(Anchor),CB_SETCURSEL,4,0);
+    field(CropZoom,L"倍率調整",L"1600");
+    labels[CropZoomPercent]=CreateWindowW(L"STATIC",L"%",WS_CHILD|SS_CENTERIMAGE|SS_RIGHT,0,0,1,1,top,nullptr,cls.hInstance,nullptr);
+    if(font)SendMessageW(labels[CropZoomPercent],WM_SETFONT,reinterpret_cast<WPARAM>(font),FALSE);
+    const wchar_t *directions[]={L"左上",L"上辺",L"右上",L"左辺",L"全体",L"右辺",L"左下",L"下辺",L"右下"};
+    for(int i=0;i<9;++i)add(CropZoom0+i,L"BUTTON",directions[i],BS_PUSHBUTTON,top);
+    for(auto [id,label]:{std::pair{CropTop,L"上"}, {CropLeft,L"左"}, {CropRight,L"右"}, {CropBottom,L"下"}})field(id,label,L"0");
+    for(int i=0;i<8;++i)add(CropTopMinus+i,L"BUTTON",i%2?L"＋":L"−",BS_PUSHBUTTON,top);
+    for(int id:{X,Y,W,H,Angle,Scale,Anchor,CropZoom,CropTop,CropLeft,CropRight,CropBottom})
+        SetWindowSubclass(control(id),wheel_procedure,2,reinterpret_cast<DWORD_PTR>(this));
     add(Apply,L"BUTTON",L"✓ 適用",BS_PUSHBUTTON,top);add(Cancel,L"BUTTON",L"× キャンセル",BS_PUSHBUTTON,top);
     add(Hint,L"STATIC",L"左のツールで編集します",SS_CENTERIMAGE,top);add(Error,L"STATIC",L"",SS_CENTERIMAGE,top);
 }
@@ -139,14 +150,85 @@ LRESULT CALLBACK EditorChrome::drag_procedure(HWND child,UINT message,WPARAM w,L
     if(message==WM_SETCURSOR&&IsWindowEnabled(child)){SetCursor(LoadCursorW(nullptr,IDC_HAND));return TRUE;}
     return DefSubclassProc(child,message,w,l);
 }
+LRESULT CALLBACK EditorChrome::wheel_procedure(HWND child,UINT message,WPARAM w,LPARAM l,UINT_PTR,DWORD_PTR data){
+    auto self=reinterpret_cast<EditorChrome *>(data);
+    if(message==WM_MOUSEWHEEL&&self->wheel(w,l))return 0;
+    return DefSubclassProc(child,message,w,l);
+}
+bool EditorChrome::wheel(WPARAM w,LPARAM l){
+    if(panel!=EditorPanel::Crop)return false;
+    const POINT pt{GET_X_LPARAM(l),GET_Y_LPARAM(l)};
+    int id=0;
+    for(int candidate:{X,Y,W,H,Angle,Scale,Anchor,CropZoom,CropTop,CropLeft,CropRight,CropBottom}){
+        const auto c=control(candidate);RECT rect{};
+        if(c&&IsWindowVisible(c)&&GetWindowRect(c,&rect)&&PtInRect(&rect,pt)){id=candidate;break;}
+    }
+    if(!id)return false;
+    // The focused viewer may receive a wheel message even when another window
+    // covers this rectangle. Only handle a genuinely hovered control.
+    const HWND hit=WindowFromPoint(pt),target=control(id);
+    if(hit!=target&&!IsChild(target,hit)){
+        if(!IsWindowEnabled(target)&&hit==top)return true;
+        return false;
+    }
+    return wheel_control(id,GET_WHEEL_DELTA_WPARAM(w));
+}
+bool EditorChrome::wheel_control(int id,int delta){
+    if(panel!=EditorPanel::Crop)return false;
+    switch(id){
+    case X:case Y:case W:case H:case Angle:case Scale:case Anchor:
+    case CropZoom:case CropTop:case CropLeft:case CropRight:case CropBottom:break;
+    default:return false;
+    }
+    const HWND target=control(id);
+    if(!target||!(GetWindowLongPtrW(target,GWL_STYLE)&WS_VISIBLE))return false;
+    if(!IsWindowEnabled(control(id)))return true;
+    if(wheel_target!=id){wheel_target=id;wheel_remainder=0;}
+    wheel_remainder+=delta;
+    const int steps=wheel_remainder/WHEEL_DELTA;wheel_remainder%=WHEEL_DELTA;
+    if(!steps)return true;
+    if(id==Anchor){
+        const auto old=SendMessageW(control(id),CB_GETCURSEL,0,0);
+        const auto count=SendMessageW(control(id),CB_GETCOUNT,0,0);
+        if(old>=0&&count>0){
+            const auto next=std::clamp<LRESULT>(old-steps,0,count-1);
+            if(next!=old){SendMessageW(control(id),CB_SETCURSEL,next,0);SendMessageW(owner,WM_COMMAND,MAKEWPARAM(id,CBN_SELCHANGE),reinterpret_cast<LPARAM>(control(id)));}
+        }
+        return true;
+    }
+    double minimum=-1e7,maximum=1e7;
+    if(id==W||id==H){minimum=1;maximum=65535;}
+    if(id==Angle){minimum=-360000;maximum=360000;}
+    if(id==Scale){minimum=1;maximum=10000;}
+    if(id==CropZoom){minimum=100;maximum=5000;}
+    try {
+        const auto value=number(id,minimum,maximum);
+        const auto next=std::clamp(value+steps,minimum,maximum);
+        if(next!=value){
+            filling=true;put(id,numeric(next));filling=false;
+            SendMessageW(owner,WM_COMMAND,MAKEWPARAM(id,CropWheelChange),reinterpret_cast<LPARAM>(control(id)));
+        }
+    }catch(const std::exception &){return true;}
+    return true;
+}
 int EditorChrome::top_height(int width,UINT dpi,EditorPanel mode,bool applying,bool details){
     const int logical=MulDiv(width,96,dpi);if(mode==EditorPanel::None)return 0;
     if(mode==EditorPanel::Pen||mode==EditorPanel::Text)return MulDiv(annotation_layout(logical,mode,details).height,dpi,96);
     const bool narrow=logical<640,geometry=mode==EditorPanel::Crop||mode==EditorPanel::Transform;
-    const int offset=applying&&narrow?34:0;return MulDiv(geometry?(narrow?126+offset:84):38,dpi,96);
+    const int offset=applying&&narrow?34:0;
+    const int base=geometry?(narrow?(mode==EditorPanel::Crop&&logical<390?160:126)+offset:84):38;
+    if(mode==EditorPanel::Crop)return MulDiv(logical>=1180?118:base+(logical>=450?112:200),dpi,96);
+    return MulDiv(base,dpi,96);
 }
 int EditorChrome::layout_top(HWND parent,int width,int y,UINT new_dpi,bool visible,EditorPanel mode,bool applying){
     if(!visible||mode==EditorPanel::None){if(top)ShowWindow(top,SW_HIDE);return 0;}create(parent);panel=mode;
+    // Geometry controls are shared with the existing free-transform panel.
+    // The requested right alignment applies only to crop.
+    if(mode==EditorPanel::Crop||mode==EditorPanel::Transform)for(int id:{X,Y,W,H,Angle,Scale}){
+        const HWND c=control(id);const auto old=GetWindowLongPtrW(c,GWL_STYLE);
+        const auto next=mode==EditorPanel::Crop?(old|ES_RIGHT):(old&~static_cast<LONG_PTR>(ES_RIGHT));
+        if(next!=old){SetWindowLongPtrW(c,GWL_STYLE,next);InvalidateRect(c,nullptr,TRUE);}
+    }
     if(dpi!=new_dpi){if(font)DeleteObject(font);dpi=new_dpi;font=CreateFontW(-MulDiv(12,dpi,96),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,DEFAULT_QUALITY,DEFAULT_PITCH,L"Yu Gothic UI");
         for(auto [id,c]:controls)SendMessageW(c,WM_SETFONT,reinterpret_cast<WPARAM>(font),TRUE);for(auto [id,c]:labels)SendMessageW(c,WM_SETFONT,reinterpret_cast<WPARAM>(font),TRUE);}
     const auto px=[&](int n){return MulDiv(n,dpi,96);};const int logical=MulDiv(width,96,dpi);
@@ -171,8 +253,27 @@ int EditorChrome::layout_top(HWND parent,int width,int y,UINT new_dpi,bool visib
         sync_effect_controls();
     }else if(mode==EditorPanel::Crop||mode==EditorPanel::Transform){
         field(X,8,6+offset,60);field(Y,136,6+offset,60);field(W,8,43+offset,60);field(H,136,43+offset,60);
-        if(narrow){field(Angle,8,80+offset,60);if(mode==EditorPanel::Crop)field(Scale,136,80+offset,60);place(Anchor,264,43+offset,std::max(80,logical-270),220);}
+        if(narrow){field(Angle,8,80+offset,60);if(mode==EditorPanel::Crop)field(Scale,136,80+offset,60);
+            if(mode==EditorPanel::Crop&&logical<390)place(Anchor,8,114+offset,122,220);else place(Anchor,264,43+offset,std::max(80,logical-270),220);}
         else {field(Angle,264,43,60);if(mode==EditorPanel::Crop)field(Scale,392,43,60);place(Anchor,264,6,122,220);}
+        if(mode==EditorPanel::Crop){
+            const bool beside=logical>=1180,split=!beside&&logical<450;
+            const int base=narrow?(logical<390?160:126)+offset:84;
+            const int nx=beside?520:8,ny=beside?6:base;
+            shown.push_back(labels[CropZoom]);position(labels[CropZoom],px(nx),px(ny),px(70),px(26));
+            place(CropZoom,nx+72,ny,60);
+            shown.push_back(labels[CropZoomPercent]);position(labels[CropZoomPercent],px(nx+134),px(ny),px(16),px(26));
+            for(int i=0;i<9;++i)place(CropZoom0+i,nx+(i%3)*51,ny+30+(i/3)*28,48,26);
+            const int ex=split?8:nx+162,ey=split?ny+112:ny;
+            auto edge=[&](int id,int minus,int x,int y){
+                shown.push_back(labels[id]);position(labels[id],px(x),px(y),px(18),px(26));
+                place(minus,x+20,y,24);place(id,x+46,y,54);place(minus+1,x+102,y,24);
+            };
+            edge(CropTop,CropTopMinus,ex+66,ey);
+            edge(CropLeft,CropLeftMinus,ex,ey+28);
+            edge(CropRight,CropRightMinus,ex+132,ey+28);
+            edge(CropBottom,CropBottomMinus,ex+66,ey+56);
+        }
     }else {place(Hint,8,8,std::max(80,logical-16));}
     const auto hide=[&](HWND c){if((GetWindowLongPtrW(c,GWL_STYLE)&WS_VISIBLE)&&std::find(shown.begin(),shown.end(),c)==shown.end())ShowWindow(c,SW_HIDE);};
     for(auto [id,c]:controls)if(GetParent(c)==top)hide(c);for(auto [id,c]:labels)hide(c);
@@ -224,6 +325,18 @@ Image EditorChrome::text_image(const EditMemory &memory) const {return make_text
 void EditorChrome::bounds(const FloatingBox &box,double scale){if(!top)return;filling=true;
     for(auto [id,value]:{std::pair{X,box.cx-box.width/2},{Y,box.cy-box.height/2},{W,box.width},{H,box.height},{Angle,box.angle},{Scale,scale*100}})
         if(GetFocus()!=control(id))put(id,numeric(value));filling=false;}
+void EditorChrome::crop_bounds(const FloatingBox &box,unsigned image_width,unsigned image_height){
+    if(!top||!control(CropTop))return;
+    const bool aligned=std::abs(std::remainder(box.angle,360.))<1e-8;
+    filling=true;
+    for(auto [id,value]:{std::pair{CropTop,box.cy-box.height/2}, {CropLeft,box.cx-box.width/2},
+                         {CropRight,double(image_width)-(box.cx+box.width/2)}, {CropBottom,double(image_height)-(box.cy+box.height/2)}}){
+        if(aligned){if(!IsWindowEnabled(control(id)))EnableWindow(control(id),TRUE);if(GetFocus()!=control(id))put(id,numeric(value));}
+        else {if(IsWindowEnabled(control(id)))EnableWindow(control(id),FALSE);put(id,L"—");}
+    }
+    filling=false;
+}
+void EditorChrome::crop_zoom(double percent){if(!control(CropZoom))return;if(GetFocus()!=control(CropZoom)){filling=true;put(CropZoom,numeric(percent));filling=false;}}
 FloatingBox EditorChrome::edited_bounds(const FloatingBox &initial) const {
     const auto anchor=int(SendMessageW(control(Anchor),CB_GETCURSEL,0,0));auto box=resize_box_at_anchor(initial,number(W,1,65535),number(H,1,65535),number(Angle,-360000,360000),anchor);
     // X/Y are the axis-aligned center-offset coordinates shown in the controls.

@@ -21,6 +21,9 @@
         selection_mouse(WM_LBUTTONDOWN,80,60,MK_LBUTTON);selection_mouse(WM_MOUSEMOVE,90,68,MK_LBUTTON);selection_mouse(WM_LBUTTONUP,90,68);
         CHECK(app.cropping->box.cx>center.cx&&app.cropping->box.cy>center.cy&&!app.editor_mode);
         const auto before=app.cropping->box;const auto corner=before.point(before.width/2,before.height/2);
+        const auto visible_corner=selection_screen(int(corner.x),int(corner.y));
+        CHECK(visible_corner.x>=app.left&&visible_corner.x<app.left+app.view.width);
+        CHECK(visible_corner.y>=app.top&&visible_corner.y<app.top+app.view.height);
         selection_mouse(WM_LBUTTONDOWN,corner.x,corner.y,MK_LBUTTON);selection_mouse(WM_MOUSEMOVE,corner.x-20,corner.y-15,MK_LBUTTON);selection_mouse(WM_LBUTTONUP,corner.x-20,corner.y-15);
         CHECK(app.cropping->box.width<before.width&&app.cropping->box.height<before.height&&app.image==original&&!app.modified);
         SendMessageW(app.editor_chrome.control(editor_id::Cancel),BM_CLICK,0,0);
