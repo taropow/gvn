@@ -1,5 +1,6 @@
 #include "gvn/codecs.h"
 #include "image_metadata.h"
+#include "exif_orientation.h"
 #include "loading.h"
 #include <webp/decode.h>
 #include <webp/demux.h>
@@ -63,24 +64,11 @@ void orient(Image &image, int orientation, const CancelCheck &cancel) {
     if (orientation == 1) return;
     const auto width = image.width, height = image.height;
     const bool swap = orientation >= 5;
-    const uint32_t output_width = swap ? height : width;
     for (auto &frame : image.frames) {
         std::vector<Pixel> pixels(frame.pixels.size());
         for (uint32_t y = 0; y < height; ++y) {
             check_cancelled(cancel);
-            for (uint32_t x = 0; x < width; ++x) {
-                uint32_t dx = x, dy = y;
-                switch (orientation) {
-                case 2: dx = width-1-x; break;
-                case 3: dx = width-1-x; dy = height-1-y; break;
-                case 4: dy = height-1-y; break;
-                case 5: dx = y; dy = x; break;
-                case 6: dx = height-1-y; dy = x; break;
-                case 7: dx = height-1-y; dy = width-1-x; break;
-                case 8: dx = y; dy = width-1-x; break;
-                }
-                pixels[size_t(dy)*output_width+dx] = frame.pixels[size_t(y)*width+x];
-            }
+            copy_exif_row(frame.pixels.data() + size_t(y) * width, pixels.data(), width, height, y, orientation);
         }
         frame.pixels = std::move(pixels);
     }

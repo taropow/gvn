@@ -49,3 +49,15 @@ with tempfile.TemporaryDirectory(prefix='GVN-gui-test-') as temporary:
     assert data['conversion_cache_bytes']==data['display_tile_bytes']==0
     assert data['cache_idle'] and data['cache_bytes']==0
     print('PASS empty initial checker rendering and phase timing')
+    # Camera-sized JPEGs exercise the worker's cancellable strip reads during EXIF rotation.
+    from PIL import Image
+    portrait = Path(temporary) / 'portrait.jpg'
+    with Image.effect_noise((5472, 3648), 32) as photo:
+        exif = Image.Exif()
+        exif[274] = 8
+        photo.save(portrait, exif=exif)
+    report = Path(temporary) / 'portrait.json'
+    subprocess.run([str(exe), '--smoke', str(portrait), str(report)], check=True, timeout=15)
+    data = json.loads(report.read_text())
+    assert data['rendered'] and not data['error'] and (data['width'], data['height']) == (3648, 5472), data
+    print('PASS camera-sized JPEG with EXIF rotation')
