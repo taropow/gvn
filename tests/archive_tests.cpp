@@ -14,6 +14,22 @@ TEST(zip_entries_and_pixels) {
     THROWS(archive.read(999));
     THROWS(archive.read(2));
 }
+TEST(zip_file_reader_matches_memory_and_respects_source_limits) {
+    const auto path = fixtures / L"images.zip";
+    Archive file(path), memory(read_file(path));
+    const auto entries = file.entries();
+    const auto expected = memory.entries();
+    CHECK(!entries.empty() && entries.size() == expected.size());
+    for (size_t i = 0; i < entries.size(); ++i) {
+        const auto &entry = entries[i];
+        CHECK(entry.name == expected[i].name && entry.index == expected[i].index);
+        CHECK(entry.bytes == expected[i].bytes && entry.time == expected[i].time);
+        CHECK(file.read(entry.index).frames[0].pixels == memory.read(entry.index).frames[0].pixels);
+    }
+    CHECK(file.entries([] { return true; }).empty());
+    THROWS(file.read(entries[0].index, {}, kDecodeLimit, std::filesystem::file_size(path) - 1));
+}
+
 TEST(zip_source_and_corruption) {
     auto path = fixtures / L"images.zip";
     const std::filesystem::path virtual_path(path.wstring() + L"|0");
