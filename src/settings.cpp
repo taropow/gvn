@@ -365,7 +365,7 @@ void Settings::load(const std::filesystem::path &path) {
     else
         GVN_BOOL(save_as_retarget);
     paste_save_format = integer(L"paste_save_format", 0, 0, 1 + static_cast<int>(SaveFormat::Avif));
-    paste_jpeg_quality = integer(L"paste_jpeg_quality", 90, 1, 100);
+    paste_jpeg_quality = integer(L"paste_jpeg_quality", 90, 0, 100);
     GVN_BOOL(remember_save_folder);
     GVN_BOOL(rename_resort);
     GVN_BOOL(recycle_deleted);

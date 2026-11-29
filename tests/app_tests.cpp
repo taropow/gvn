@@ -1674,6 +1674,7 @@ struct AppAudit {
         CHECK(read_file(next) == read_file(fixture(L"alpha.png")));
     }
     void pasted_file_format_applies_only_to_new_clipboard_documents() {
+        ShowWindow(app.hwnd, SW_SHOWNOACTIVATE);
         app.settings.confirm_unsaved = false;
         app.settings.save_as_retarget = false;
         app.settings.paste_jpeg_quality = 42;
@@ -1725,10 +1726,13 @@ struct AppAudit {
         }
         open(temporary / L"saved.png");
         CHECK(!app.paste_export && app.editor_chrome.export_format() == SaveFormat::Png);
-        app.settings.paste_new = false;
+        app.settings.paste_mode = PasteIntoCanvas;
         copy_image(app.hwnd, pixels, 0);
         command(Paste);
         CHECK(!app.paste_export && app.settings.saving == ordinary);
+        app.settings.paste_mode = PasteReplaceImage;
+        command(Paste);
+        CHECK(!app.paste_export && app.clipboard_replacement && app.settings.saving == ordinary);
         app.settings.paste_save_format = 0;
         command(NewPaste);
         CHECK(!app.paste_export && app.editor_chrome.export_format() == SaveFormat::Png);

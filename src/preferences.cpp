@@ -243,7 +243,7 @@ std::vector<Field> fields() {
           &Settings::save_as_retarget);
     combo(Page::FileOperations, cid::PasteSaveFormat, L"貼り付け画像の保存形式", &Settings::paste_save_format,
           {L"従来の設定を使う", L"PNG", L"JPEG", L"BMP", L"GIF", L"WebP", L"AVIF"});
-    number(Page::FileOperations, cid::PasteJpegQuality, L"貼り付け画像のJPEG画質", &Settings::paste_jpeg_quality, 1, 100);
+    number(Page::FileOperations, cid::PasteJpegQuality, L"貼り付け画像のJPEG画質", &Settings::paste_jpeg_quality, 0, 100);
     check(Page::FileOperations, cid::RenameResort, L"ファイル名変更後に表示順を整理する",
           &Settings::rename_resort);
     check(Page::FileOperations, cid::ConfirmDelete, L"ファイルを削除する前に確認する",
