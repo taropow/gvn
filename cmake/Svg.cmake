@@ -6,7 +6,7 @@ add_custom_command(OUTPUT "${svg_library}"
     COMMAND "${CMAKE_COMMAND}" -E env "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS=-Ctarget-feature=+crt-static"
         "${GVN_CARGO}" build --locked --release --target x86_64-pc-windows-msvc
         --manifest-path "${svg_manifest}" --target-dir "${svg_target}"
-    DEPENDS "${svg_manifest}" src/svg_renderer/Cargo.lock src/svg_renderer/src/lib.rs src/svg_renderer/src/generation.rs
+    DEPENDS "${svg_manifest}" src/svg_renderer/Cargo.lock src/svg_renderer/src/lib.rs src/svg_renderer/src/generation.rs src/svg_renderer/src/avif_metadata.rs
     VERBATIM)
 add_custom_target(gvn_svg_rust_build DEPENDS "${svg_library}")
 add_library(gvn_svg_rust STATIC IMPORTED)

@@ -1,3 +1,4 @@
+mod avif_metadata;
 mod generation;
 
 use resvg::{tiny_skia, usvg};

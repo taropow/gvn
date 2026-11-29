@@ -177,7 +177,7 @@ struct AppAudit {
             paths.pop_front();
             return result;
         };
-        app.dialogs.save_file = [&](HWND owner, const auto &initial, const auto &name, SaveOptions &) {
+        app.dialogs.save_file = [&](HWND owner, const auto &initial, const auto &name, SaveOptions &, AvifSavePreview *) {
             return app.dialogs.image_file(owner, true, initial, name);
         };
         app.dialogs.folder = [&](HWND, const wchar_t *) {
@@ -1187,7 +1187,7 @@ struct AppAudit {
         const auto rgba = app.image->frames[0].pixels;
         const auto before = app.settings.saving;
         app.dialogs.save_file = [&](HWND owner, const auto &initial, const auto &name,
-                                    SaveOptions &proposed) {
+                                    SaveOptions &proposed, AvifSavePreview *) {
             proposed.png.interlaced = true;
             proposed.png.compression = 0;
             proposed.keep_times = proposed.uppercase_extension = true;
@@ -7035,7 +7035,7 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
         CHECK(indices->palette[0]==indices->palette[1]&&indices->index(0,0)==0&&indices->index(1,0)==1);
         const auto target=temporary/L"first-frame.png";unsigned dialogs{};bool cancel=true;const auto saving=app.settings.saving;
         app.settings.save_dialog=true;
-        app.dialogs.save_file=[&](HWND owner,const auto &folder,const auto &,SaveOptions &proposed){
+        app.dialogs.save_file=[&](HWND owner,const auto &folder,const auto &,SaveOptions &proposed, AvifSavePreview *){
             ++dialogs;CHECK(owner==app.hwnd&&same_path(folder,temporary)&&app.image==still&&proposed==saving);
             return cancel?std::filesystem::path{}:target;
         };
@@ -7447,6 +7447,7 @@ APP_TEST(daily_reused_menu_matches_rebuilt_state_and_navigation)
 
 APP_TEST(feedback_copy_paste_alpha_shortcuts_and_timer)
 APP_TEST(clipboard_replace_keeps_file_and_confirms_overwrite)
+APP_TEST(clipboard_replace_avif_confirms_before_writing_lossless_pixels)
 APP_TEST(clipboard_replace_protects_source_formats_and_warns_for_jpeg)
 APP_TEST(edit_menu_copy_on_white_in_png_dib_and_async)
 APP_TEST(feedback_silent_paste_failures_keep_document_and_pending_edit)

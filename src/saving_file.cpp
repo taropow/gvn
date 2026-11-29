@@ -1,5 +1,7 @@
 #include "gvn/saving.h"
 #include "saving_file.h"
+#include "avif_codec.h"
+#include "gvn/avif_save_preview.h"
 #include "saving_indexed.h"
 #include <windows.h>
 #include <cwctype>
@@ -18,9 +20,10 @@ SaveFormat save_format(const std::filesystem::path &path) {
         return SaveFormat::Bmp;
     if (extension == L".gif")
         return SaveFormat::Gif;
+    if (extension == L".avif") return SaveFormat::Avif;
     if (extension == L".webp")
         return SaveFormat::Webp;
-    throw std::invalid_argument("Save supports PNG, JPEG, BMP, GIF and WebP");
+    throw std::invalid_argument("Save supports PNG, JPEG, BMP, GIF, WebP and AVIF");
 }
 namespace {
 struct File {
@@ -108,6 +111,8 @@ std::vector<uint8_t> encode_for_save(const Image &image, size_t frame, SaveForma
     }
     case SaveFormat::Gif:
         return encode_gif(image, frame, options.gif, options.dither);
+    case SaveFormat::Avif:
+        return encode_avif(image, frame, options.avif, metadata);
     case SaveFormat::Webp:
         return encode_webp(image, frame, options.webp, metadata);
     default:
@@ -115,8 +120,8 @@ std::vector<uint8_t> encode_for_save(const Image &image, size_t frame, SaveForma
     }
 }
 const wchar_t *default_save_extension(SaveFormat format, bool uppercase) {
-    static constexpr const wchar_t *lower[]{L"png", L"jpg", L"bmp", L"gif", L"webp"};
-    static constexpr const wchar_t *upper[]{L"PNG", L"JPG", L"BMP", L"GIF", L"WEBP"};
+    static constexpr const wchar_t *lower[]{L"png", L"jpg", L"bmp", L"gif", L"webp", L"avif"};
+    static constexpr const wchar_t *upper[]{L"PNG", L"JPG", L"BMP", L"GIF", L"WEBP", L"AVIF"};
     const auto index = static_cast<unsigned>(format);
     if (index >= std::size(lower))
         throw std::invalid_argument("Invalid default save format");
@@ -133,7 +138,7 @@ std::filesystem::path save_target(std::filesystem::path path, const SaveOptions 
     return path;
 }
 void save_image(const Image &image, size_t frame, const std::filesystem::path &path,
-                const SaveOptions &options, bool overwrite,const ImageMetadata *metadata) {
+                const SaveOptions &options, bool overwrite,const ImageMetadata *metadata, AvifSavePreview *preview) {
     const auto target = save_target(path, options);
     const auto format = save_format(target);
     // A selected animation frame must never replace the original animated file.
@@ -144,7 +149,10 @@ void save_image(const Image &image, size_t frame, const std::filesystem::path &p
                              std::filesystem::absolute(image.path).lexically_normal().c_str()) == 0)
             throw std::invalid_argument("Save an animation frame to a different file");
     }
-    const auto bytes = encode_for_save(image, frame, format, options,metadata);
+    const auto *cached = format == SaveFormat::Avif && preview
+        ? preview->matching_bytes(image, frame, options.avif, metadata ? *metadata : image.metadata) : nullptr;
+    const auto encoded = cached ? std::vector<uint8_t>{} : encode_for_save(image, frame, format, options, metadata);
+    const auto &bytes = cached ? *cached : encoded;
     detail::write_encoded_image(bytes, target, overwrite,
                                 options.keep_times ? image.path : std::filesystem::path{});
 }

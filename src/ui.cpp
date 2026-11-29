@@ -953,11 +953,11 @@ std::filesystem::path choose_image_file(HWND owner, bool save, const std::filesy
                                          {L"JPEG", L"*.jpg;*.jpeg"},
                                          {L"BMP", L"*.bmp"},
                                          {L"GIF（静止画）", L"*.gif"},
-                                         {L"WebP（静止画）", L"*.webp"}};
+                                         {L"WebP（静止画）", L"*.webp"}, {L"AVIF（静止画）", L"*.avif"}};
     const COMDLG_FILTERSPEC open_types[]{
-        {L"画像・ZIP", L"*.png;*.apng;*.gif;*.jpg;*.jpeg;*.jpe;*.bmp;*.psd;*.tif;*.tiff;*.ico;*.webp;*.svg;*.zip"},
+        {L"画像・ZIP", L"*.png;*.apng;*.gif;*.jpg;*.jpeg;*.jpe;*.bmp;*.psd;*.tif;*.tiff;*.ico;*.webp;*.avif;*.svg;*.zip"},
         {L"すべて", L"*.*"}};
-    dialog->SetFileTypes(save ? 5 : 2, save ? save_types : open_types);
+    dialog->SetFileTypes(save ? static_cast<UINT>(std::size(save_types)) : static_cast<UINT>(std::size(open_types)), save ? save_types : open_types);
     dialog->SetTitle(save ? L"画像を保存" : L"画像・ZIPを開く");
     if (save) {
         dialog->SetDefaultExtension(L"png");

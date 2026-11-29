@@ -173,7 +173,7 @@ struct FileEntry {
     std::wstring display_name;
 };
 inline constexpr std::array supported_image_extensions{L".png", L".apng", L".gif", L".jpg", L".jpeg",
-    L".jpe", L".bmp", L".psd", L".tif", L".tiff", L".ico", L".webp", L".svg"};
+    L".jpe", L".bmp", L".psd", L".tif", L".tiff", L".ico", L".webp", L".svg", L".avif"};
 bool supported(const std::filesystem::path &path);
 void sort_files(std::vector<FileEntry> &files, Sort mode, bool reverse, bool natural, uint32_t seed = 1);
 std::vector<FileEntry> list_files(const std::filesystem::path &folder, bool hidden = false);

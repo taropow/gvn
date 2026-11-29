@@ -28,7 +28,7 @@ def name_control(dialog):
 
 
 def run(executable, folder, extension):
-    targets = [('PNG', '.png'), ('JPEG', '.jpg'), ('BMP', '.bmp'), ('GIF', '.gif'), ('WEBP', '.webp')]
+    targets = [('PNG', '.png'), ('JPEG', '.jpg'), ('BMP', '.bmp'), ('GIF', '.gif'), ('WEBP', '.webp'), ('AVIF', '.avif')]
     source = folder / ('sample' + extension)
     if extension == '.svg':
         source.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20"><rect width="32" height="20" fill="red"/></svg>', encoding='utf-8')
@@ -71,7 +71,7 @@ def run(executable, folder, extension):
         dialog, combo, edit = open_dialog()
         assert read(edit) == 'sample.png' and child.send(combo, 0x147) == 0
         names = []
-        for index in [1, 0, 1, 2, 3, 4, 3, 2, 1, 0]:
+        for index in [1, 0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0]:
             choose(combo, index)
             name = read(edit)
             names.append((index, name))
@@ -92,8 +92,16 @@ def run(executable, folder, extension):
             expected = folder / ('出力.v2' + suffix)
             assert Path(read(edit)) == expected, (kind, read(edit))
             child.post(native.U.GetDlgItem(dialog, 1), 0xf5)  # Save
-            child.wait(lambda: expected.exists())
             child.wait(lambda: dialog not in child.windows())
+
+            def published():
+                # The common dialog briefly probes writability with an empty file.
+                try:
+                    return expected.stat().st_size > 0
+                except FileNotFoundError:
+                    return False
+
+            child.wait(published)
             with Image.open(expected) as result:
                 result.load()
                 assert (result.format, result.size) == (kind, (32, 20))
