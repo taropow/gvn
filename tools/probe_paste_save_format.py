@@ -17,6 +17,7 @@ def run(executable, directory):
     profile.write_text("[Viewer]\nallow_multiple=1\nconfirm_unsaved=0\n", encoding="utf-16")
     source = directory / "original.png"
     Image.new("RGB", (30, 22), (130, 40, 90)).save(source)
+    source_hash = native.sha(source)
     native.api(native.U, "GetDlgCtrlID", c.c_int, [native.P])
 
     def descendant(root, number):
@@ -65,17 +66,26 @@ def run(executable, directory):
                 child.wait(lambda: "クリップボード画像" in native.window_text(app))
                 assert child.send(descendant(app, 7016), 0x147) == 1
                 child.post(app, 0x111, 129)  # Save As
-                dialog = child.wait(lambda: next((h for h in child.windows() if native.U.GetDlgItem(h, 0x470)), None))
+                dialog = child.wait(lambda: next((h for h in child.windows() if native.window_text(h) == "画像を保存"), None))
+                combo = child.wait(lambda: native.U.GetDlgItem(dialog, 0x470))
+                child.ping(dialog)
                 edit = name_control(dialog)
-                assert child.send(native.U.GetDlgItem(dialog,0x470), 0x147) == 1
-                assert read(child, edit).lower().endswith(".jpg")
+                assert child.send(combo, 0x147) == 1
+                assert child.wait(lambda: read(child, edit)).lower().endswith(".jpg")
                 output = directory / "clipboard.jpg"
                 enter(child, edit, str(output))
                 child.post(native.U.GetDlgItem(dialog,1), 0xf5)
-                child.wait(lambda: output.exists() and dialog not in child.windows())
+                child.wait(lambda: dialog not in child.windows())
+                def published():
+                    try:
+                        return output.stat().st_size > 0
+                    except FileNotFoundError:
+                        return False
+                child.wait(published)
                 with Image.open(output) as decoded:
+                    decoded.load()
                     assert decoded.format == "JPEG" and decoded.size == (30,22)
-                assert source.is_file()
+                assert native.sha(source) == source_hash
             child.post(app, 0x10)
             assert native.K.WaitForSingleObject(child.info.process, 15000) == 0
         finally:
