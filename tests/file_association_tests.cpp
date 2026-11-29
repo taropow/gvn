@@ -217,11 +217,14 @@ TEST(native_dialog_controls_stage_changes_and_apply_in_an_isolated_hive) {
         CHECK(avif && IsWindowEnabled(avif) && SendMessageW(avif, BM_GETCHECK, 0, 0) == BST_UNCHECKED);
         CHECK(svg && IsWindowEnabled(svg));
         CHECK(SendMessageW(svg, BM_GETCHECK, 0, 0) == BST_UNCHECKED);
+        RECT actions{};
+        CHECK(GetWindowRect(all, &actions));
         for (const auto &entry : registry.read()) {
             const auto control = std::wstring_view(entry.extension) == L".zip"
                 ? zip : find_text(dialog, entry.extension);
             RECT bounds{}, client{};
             CHECK(control && GetWindowRect(control, &bounds) && GetClientRect(dialog, &client));
+            CHECK(bounds.bottom <= actions.top);
             MapWindowPoints(nullptr, dialog, reinterpret_cast<POINT *>(&bounds), 2);
             POINT center{(bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2};
             CHECK(bounds.left >= 0 && bounds.top >= 0 && bounds.right <= client.right &&
