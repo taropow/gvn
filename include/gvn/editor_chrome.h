@@ -24,6 +24,7 @@ class EditorChrome {
     std::map<HWND,RECT> placements;
     EditorPanel panel{EditorPanel::None};
     std::wstring export_default;
+    SaveFormat initial_export_format{SaveFormat::Png};
     Pixel color{245,30,84,255};
     Pixel outline_color{255,255,255,255},shadow_color{0,0,0,255};
     static LRESULT CALLBACK procedure(HWND,UINT,WPARAM,LPARAM);
@@ -56,6 +57,7 @@ class EditorChrome {
     static std::wstring timestamp_name(const SYSTEMTIME &);
     void reset_export_name();
     SaveFormat export_format() const;
+    void set_export_format(SaveFormat value);
     void error(const std::wstring &);
 };
 } // namespace gvn

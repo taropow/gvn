@@ -1673,6 +1673,66 @@ struct AppAudit {
         CHECK(read_file(first) == read_file(fixture(L"display-alpha.png")));
         CHECK(read_file(next) == read_file(fixture(L"alpha.png")));
     }
+    void pasted_file_format_applies_only_to_new_clipboard_documents() {
+        app.settings.confirm_unsaved = false;
+        app.settings.save_as_retarget = false;
+        app.settings.paste_jpeg_quality = 42;
+        app.settings.saving.jpeg.quality = 88;
+        const auto ordinary = app.settings.saving;
+        auto pixels = new_image(24, 18);
+        for (size_t i = 0; i < pixels.frames[0].pixels.size(); ++i)
+            pixels.frames[0].pixels[i] = {uint8_t(i), uint8_t(i * 3), uint8_t(i * 17), 255};
+
+        for (auto format : {SaveFormat::Png, SaveFormat::Jpeg, SaveFormat::Bmp, SaveFormat::Gif,
+                            SaveFormat::Webp, SaveFormat::Avif}) {
+            app.settings.paste_save_format = 1 + static_cast<int>(format);
+            app.settings.save(app.config);
+            Settings restored;
+            restored.load(app.config);
+            CHECK(restored.paste_save_format == app.settings.paste_save_format && restored.paste_jpeg_quality == 42);
+            app.settings = restored;
+            copy_image(app.hwnd, pixels, 0);
+            command(NewPaste);
+            CHECK(app.editor_chrome.export_format() == format);
+            const auto suffix = std::wstring(L".") + default_save_extension(format, false);
+            const auto destination = temporary / (L"saved" + suffix);
+            app.dialogs.save_file = [&](HWND, const auto &, const auto &name, SaveOptions &options, AvifSavePreview *) {
+                CHECK(std::filesystem::path(name).extension() == suffix && options.last_format == format);
+                CHECK(options.jpeg.quality == 42);
+                return destination;
+            };
+            CHECK(app.save(true));
+            CHECK(app.settings.saving == ordinary);
+            const auto expected = read_file(destination);
+            CHECK(load_image(destination).width == 24);
+            for (const bool named : {true, false}) {
+                const auto file = app.prepared_export_path(named);
+                CHECK(file.extension() == suffix && read_file(file) == expected);
+                std::filesystem::remove(file);
+                std::filesystem::remove(file.parent_path());
+            }
+            SendMessageW(app.editor_chrome.control(editor_id::TempPath), BM_CLICK, 0, 0);
+            const std::filesystem::path exported = file_name_clipboard_value();
+            CHECK(exported.extension() == suffix && read_file(exported) == expected);
+            std::filesystem::remove(exported);
+            std::filesystem::remove(exported.parent_path());
+            if (format == SaveFormat::Jpeg) {
+                auto options = ordinary;
+                options.jpeg.quality = 42;
+                CHECK(expected == encode_for_save(*app.image, 0, format, options));
+                CHECK(expected != encode_for_save(*app.image, 0, format, ordinary));
+            }
+        }
+        open(temporary / L"saved.png");
+        CHECK(!app.paste_export && app.editor_chrome.export_format() == SaveFormat::Png);
+        app.settings.paste_new = false;
+        copy_image(app.hwnd, pixels, 0);
+        command(Paste);
+        CHECK(!app.paste_export && app.settings.saving == ordinary);
+        app.settings.paste_save_format = 0;
+        command(NewPaste);
+        CHECK(!app.paste_export && app.editor_chrome.export_format() == SaveFormat::Png);
+    }
     void bottom_export_drag_original_edited_clipboard_and_animation() {
         skitch_bottom_export_moves_status_icon_names_formats_and_ole_payload();
         app.settings.confirm_unsaved=false;open(fixture(L"disposal.gif"));command(FrameNext);app.player.playing=true;
@@ -7128,6 +7188,7 @@ APP_TEST(delete_confirm_modes_failure_advance_and_gap_rollback)
 APP_TEST(direct_delete_permanent_routing_confirmation_failure_and_document_guards)
 APP_TEST(viewer_defaults_skip_unsaved_prompt_and_zoom_wheel)
 APP_TEST(cache_policy_applies_without_replacing_image_and_close_releases_retained_files)
+APP_TEST(pasted_file_format_applies_only_to_new_clipboard_documents)
 APP_TEST(bottom_export_drag_original_edited_clipboard_and_animation)
 APP_TEST(loading_options_reload_without_changing_clipboard_or_edited_images)
 APP_TEST(loading_animation_orientation_archive_and_attribute_settings)
