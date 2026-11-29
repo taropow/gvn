@@ -189,6 +189,22 @@ class App {
     std::filesystem::path folder, requested, archive, clipboard_folder;
     std::vector<ArchiveEntry> archive_entries;
     std::wstring current_name;
+    struct PasteExport { SaveFormat format; int jpeg_quality; };
+    std::optional<PasteExport> paste_export;
+    SaveFormat previous_export_format{SaveFormat::Png};
+    void set_paste_export(std::optional<PasteExport> value) {
+        if (value && !paste_export) previous_export_format = editor_chrome.export_format();
+        if (value || paste_export) editor_chrome.set_export_format(value ? value->format : previous_export_format);
+        paste_export = value;
+    }
+    SaveOptions document_save_options() const {
+        auto options = settings.saving;
+        if (paste_export) {
+            options.last_format = paste_export->format;
+            options.jpeg.quality = paste_export->jpeg_quality;
+        }
+        return options;
+    }
     struct Location {
         std::vector<FileEntry> files;
         size_t index{};
@@ -198,6 +214,7 @@ class App {
         std::wstring name;
         bool navigation{};
         std::filesystem::path clipboard_folder;
+        std::optional<PasteExport> paste_export;
     };
     struct LoadRollback {
         std::filesystem::path requested;
@@ -290,7 +307,7 @@ class App {
     std::optional<PendingOpen> pending_open;
     Location location() const {
         return {files,   index,           removed_current, folder,           requested,
-                archive, archive_entries, current_name,    navigation_folder, clipboard_folder};
+                archive, archive_entries, current_name,    navigation_folder, clipboard_folder, paste_export};
     }
     Location take_location() {
         return {std::move(files),
@@ -302,7 +319,7 @@ class App {
                 std::move(archive_entries),
                 std::move(current_name),
                 navigation_folder,
-                std::move(clipboard_folder)};
+                std::move(clipboard_folder), paste_export};
     }
     void restore_location(Location value) {
         files = std::move(value.files);
@@ -315,6 +332,7 @@ class App {
         current_name = std::move(value.name);
         navigation_folder = value.navigation;
         clipboard_folder = std::move(value.clipboard_folder);
+        set_paste_export(value.paste_export);
     }
     void checkpoint_list() {
         // Move a list only when replacing it; ordinary next/previous navigation never copies it.
@@ -1107,6 +1125,7 @@ class App {
 #include "viewer_feedback.inc"
 #include "viewer_async_clipboard.inc"
     void update(bool layout_synced=false) {
+        if (!image) set_paste_export({});
         sync_ants_timer();
         if(!layout_synced)sync_canvas_scrollbars();
         render_settings();
@@ -1357,6 +1376,7 @@ class App {
         commit_open_history();
         removed_current = false;
         image = std::move(result->image);
+        set_paste_export({});
         clipboard_replacement.reset();
         editor_chrome.reset_export_name();
         image_metadata.reset();undo_metadata.reset();
@@ -1591,7 +1611,7 @@ class App {
         image = std::move(next_image);
         if (new_document || replacement)
             clipboard_replacement = std::move(replacement);
-        if(new_document)editor_chrome.reset_export_name();
+        if(new_document){set_paste_export({});editor_chrome.reset_export_name();}
         image_metadata.reset();
         modified = dirty;
         selection = {};
@@ -1957,6 +1977,8 @@ class App {
         archive.clear();
         requested.clear();
         current_name = L"クリップボード画像";
+        if (settings.paste_save_format)
+            set_paste_export(PasteExport{static_cast<SaveFormat>(settings.paste_save_format - 1), settings.paste_jpeg_quality});
         update();
     }
     void replace_current_with_clipboard(Image pasted) {
@@ -2034,7 +2056,7 @@ class App {
                                            std::filesystem::is_regular_file(target);
         const bool save_as = as || target.empty() || image->animated() || !writable ||
                              (replacement && !overwrite_replacement);
-        auto proposed = settings.saving;
+        auto proposed = document_save_options();
         // Keep the modal dialog's source alive until its candidate has been written.
         const auto save_source = image;
         AvifSavePreview preview(*save_source, player.frame, current_metadata());
@@ -2100,9 +2122,9 @@ class App {
         save_image(*image, player.frame, target, proposed, exists, &metadata, &preview);
         proposed.last_format = save_format(target);
         const bool persist_saving =
-            proposed != settings.saving || (save_as && settings.remember_save_folder &&
+            (!paste_export && proposed != settings.saving) || (save_as && settings.remember_save_folder &&
                                             settings.last_save_folder != target.parent_path().wstring());
-        settings.saving = proposed;
+        if (!paste_export) settings.saving = proposed;
         if (save_as && settings.remember_save_folder)
             settings.last_save_folder = target.parent_path().wstring();
         const bool saved_current_source = !image->path.empty() && same_path(target, image->path);
@@ -2112,6 +2134,7 @@ class App {
             copy->path = target;
             copy->file_bytes = std::filesystem::file_size(target);
             const auto saved_format=proposed.last_format==SaveFormat::Png?L"PNG":proposed.last_format==SaveFormat::Jpeg?L"JPEG":proposed.last_format==SaveFormat::Bmp?L"BMP":proposed.last_format==SaveFormat::Webp?L"WebP":proposed.last_format==SaveFormat::Avif?L"AVIF":L"GIF";
+            set_paste_export({});
             copy->svg.reset();
             copy->metadata.source_format=saved_format;copy->metadata.source_bytes=copy->file_bytes;
             copy->metadata.source_animation = false;

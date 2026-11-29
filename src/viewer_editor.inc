@@ -183,7 +183,7 @@
         try {
             const auto metadata=current_metadata();
             const auto path=export_drag_path(*image,player.frame,editor_chrome.text(editor_id::Name),
-                                             editor_chrome.export_format(),settings.saving,&metadata);
+                                             editor_chrome.export_format(),document_save_options(),&metadata);
             copy_clipboard_text(hwnd,path.wstring());
         } catch (...) {
             feedback_cancel();
@@ -234,6 +234,10 @@
         if(id==Cancel){command(CancelSelection);SetFocus(hwnd);return;}
         if(id==Drag){export_drag();return;}
         if(id==TempPath&&code==BN_CLICKED){copy_temporary_export_path();SetFocus(hwnd);return;}
+        if(id==Format && code==CBN_SELCHANGE && paste_export) {
+            paste_export->format = editor_chrome.export_format();
+            return;
+        }
         if(id==Details){editor_chrome.notification(id,code);layout();update();return;}
         if(editor_chrome.notification(id,code)){refresh_text();return;}
         if(id==TextUpdate){try{refresh_text();editor_chrome.error(L"");}catch(const std::exception &e){editor_chrome.error(widen(e.what()));}return;}

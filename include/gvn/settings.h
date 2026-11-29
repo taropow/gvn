@@ -87,6 +87,8 @@ struct Settings {
     bool save_dialog{true}, remember_save_folder{true}, rename_resort{true}, recycle_deleted{true},
         next_after_fileop{}, confirm_move{true}, confirm_copy{true};
     bool save_as_retarget{};
+    // Zero keeps each export route's usual default. Other values are SaveFormat + 1.
+    int paste_save_format{}, paste_jpeg_quality{90};
     bool copy_registered{}, move_registered{};
     std::wstring copy_basic_path, move_basic_path;
     std::wstring last_save_folder;

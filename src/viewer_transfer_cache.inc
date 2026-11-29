@@ -29,19 +29,20 @@
         if(!named&&!modified&&!image->animated()&&image->format!=L"見開き"&&!image->path.empty()&&std::filesystem::is_regular_file(image->path))
             return std::filesystem::absolute(image->path);
         const auto name=named?editor_chrome.text(editor_id::Name):std::wstring{};
-        const auto format=named?editor_chrome.export_format():SaveFormat::Png;
+        const auto options = document_save_options();
+        const auto format = named ? editor_chrome.export_format() : (paste_export ? paste_export->format : SaveFormat::Png);
         if(prepared_export){const auto &cached=*prepared_export;std::error_code error;
             if(cached.source.lock()==image&&cached.frame==player.frame&&cached.named==named&&cached.name==name&&
-                cached.format==format&&cached.options==settings.saving&&cached.metadata==metadata&&
+                cached.format==format&&cached.options==options&&cached.metadata==metadata&&
                 std::filesystem::is_regular_file(cached.path,error)&&!error){
                 const auto bytes=std::filesystem::file_size(cached.path,error);
                 if(!error&&bytes==cached.bytes){const auto stamp=std::filesystem::last_write_time(cached.path,error);
                     if(!error&&stamp==cached.stamp)return cached.path;}
             }
         }
-        const auto path=named?export_drag_path(*image,player.frame,name,format,settings.saving,&metadata)
+        const auto path=(named||paste_export)?export_drag_path(*image,player.frame,named?name:current_name,format,options,&metadata)
             :drag_path(*image,player.frame,true,&metadata);
-        prepared_export=PreparedExport{image,player.frame,named,name,format,settings.saving,metadata,path,
+        prepared_export=PreparedExport{image,player.frame,named,name,format,options,metadata,path,
             std::filesystem::file_size(path),std::filesystem::last_write_time(path)};
         return path;
     }

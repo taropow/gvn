@@ -365,6 +365,8 @@ void Settings::load(const std::filesystem::path &path) {
         save_as_retarget = true; // Preserve the previous GVN policy in existing file-operation profiles.
     else
         GVN_BOOL(save_as_retarget);
+    paste_save_format = integer(L"paste_save_format", 0, 0, 1 + static_cast<int>(SaveFormat::Avif));
+    paste_jpeg_quality = integer(L"paste_jpeg_quality", 90, 0, 100);
     GVN_BOOL(remember_save_folder);
     GVN_BOOL(rename_resort);
     GVN_BOOL(recycle_deleted);
@@ -881,6 +883,8 @@ void Settings::save(const std::filesystem::path &path) const {
     GVN_SAVE(confirm_unsaved);
     GVN_SAVE(save_dialog);
     GVN_SAVE(save_as_retarget);
+    GVN_SAVE(paste_save_format);
+    GVN_SAVE(paste_jpeg_quality);
     GVN_SAVE(remember_save_folder);
     GVN_SAVE(rename_resort);
     GVN_SAVE(recycle_deleted);
