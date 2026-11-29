@@ -15,6 +15,27 @@ with tempfile.TemporaryDirectory(prefix='GVN-gui-test-') as temporary:
         assert (data['width'],data['height'],data['frames'])==expected,(name,data)
         assert data['toolbar_buttons']==29,(name,data)
         print('PASS native window/render',name)
+    # Windows counts logical file reads even if the entire archive is in the OS cache.
+    import ctypes
+    import zipfile
+    album = Path(temporary) / '写真.zip'
+    with zipfile.ZipFile(album, 'w', compression=zipfile.ZIP_STORED) as archive:
+        archive.writestr('padding.dat', bytes(32 * 1024 * 1024))
+        archive.write(fixtures / 'display-alpha.png', '写真.png')
+    report = Path(temporary) / 'archive-reads.json'
+    with subprocess.Popen([str(exe), '--smoke', str(album), str(report)]) as viewer:
+        try:
+            assert viewer.wait(timeout=25) == 0
+            counters = (ctypes.c_uint64 * 6)()
+            assert ctypes.windll.kernel32.GetProcessIoCounters(ctypes.c_void_p(int(viewer._handle)),
+                                                              ctypes.byref(counters))
+        finally:
+            if viewer.poll() is None:
+                viewer.kill()
+    data = json.loads(report.read_text())
+    assert data['rendered'] and not data['error'] and (data['width'], data['height']) == (512, 384)
+    assert counters[3] < album.stat().st_size // 2, counters[3]
+    print('PASS ZIP directory and member reads skip unrelated files')
     svg=Path(temporary)/'関連付け対象.svg'
     svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="31" height="19"><circle cx="10" cy="10" r="8"/></svg>',encoding='utf-8')
     report=Path(temporary)/'opened-svg.json'

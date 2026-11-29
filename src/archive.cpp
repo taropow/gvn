@@ -3,12 +3,31 @@
 #include "miniz.h"
 #include <windows.h>
 #include <cstring>
+#include <cstdio>
+#include <io.h>
+#include <share.h>
 namespace gvn {
 namespace {
 struct Zip {
     mz_zip_archive zip{};
-    explicit Zip(std::span<const uint8_t> bytes) {
-        if (!mz_zip_reader_init_mem(&zip, bytes.data(), bytes.size(), 0))
+    std::unique_ptr<FILE, decltype(&std::fclose)> file{nullptr, &std::fclose};
+
+    Zip(std::span<const uint8_t> bytes, const std::filesystem::path &path, size_t source_limit) {
+        // All lookups use central-directory indices, so no name-sorted index is needed.
+        constexpr auto flags = MZ_ZIP_FLAG_DO_NOT_SORT_CENTRAL_DIRECTORY;
+        mz_bool opened;
+        if (path.empty()) {
+            opened = mz_zip_reader_init_mem(&zip, bytes.data(), bytes.size(), flags);
+        } else {
+            file.reset(_wfsopen(path.c_str(), L"rb", _SH_DENYWR));
+            if (!file)
+                throw std::runtime_error("Cannot open ZIP archive");
+            const auto length = _filelengthi64(_fileno(file.get()));
+            if (length <= 0 || static_cast<uint64_t>(length) > std::min(kSourceLimit, source_limit))
+                throw std::runtime_error("ZIP is empty or exceeds the source byte limit");
+            opened = mz_zip_reader_init_cfile(&zip, file.get(), static_cast<mz_uint64>(length), flags);
+        }
+        if (!opened)
             throw std::runtime_error("Cannot read ZIP archive");
         if (mz_zip_reader_get_num_files(&zip) > 100000) {
             mz_zip_reader_end(&zip);
@@ -36,7 +55,9 @@ std::wstring filename(mz_zip_archive &zip, uint32_t index, bool utf8) {
 }
 } // namespace
 std::vector<ArchiveEntry> Archive::entries(const std::function<bool()> &cancel) const {
-    Zip reader(bytes);
+    if (cancel && cancel())
+        return {};
+    Zip reader(bytes, file, kSourceLimit);
     std::vector<ArchiveEntry> out;
     for (uint32_t i = 0; i < mz_zip_reader_get_num_files(&reader.zip); ++i) {
         if (cancel && cancel())
@@ -54,7 +75,7 @@ std::vector<ArchiveEntry> Archive::entries(const std::function<bool()> &cancel) 
 }
 Image Archive::read(uint32_t index, const LoadingOptions &options, size_t limit, size_t source_limit,const CancelCheck &cancel) const {
     check_cancelled(cancel);
-    Zip reader(bytes);
+    Zip reader(bytes, file, source_limit);
     mz_zip_archive_file_stat stat{};
     if (!mz_zip_reader_file_stat(&reader.zip, index, &stat))
         throw std::runtime_error("ZIP entry not found");
@@ -104,7 +125,7 @@ Image load_source(const std::filesystem::path &path, const LoadingOptions &optio
     const auto index = std::stoul(part, &used);
     if (used != part.size() || index > UINT32_MAX)
         throw std::runtime_error("Invalid ZIP item");
-    Archive zip(read_file(text.substr(0, separator), source_limit,cancel));
+    Archive zip(text.substr(0, separator));
     auto image = zip.read(static_cast<uint32_t>(index), options, limit, source_limit,cancel);
     apply_view_rotation(image, options.view_rotation);
     image.load_ms =
