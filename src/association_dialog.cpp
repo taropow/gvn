@@ -7,14 +7,19 @@ namespace gvn {
 namespace {
 constexpr int apply_id = 100, windows_id = 101, all_id = 102, none_id = 103, status_id = 104, first_type = 200;
 
+int action_row(size_t format_count) {
+    const int rows = static_cast<int>((format_count + 1) / 2);
+    return 57 + rows * 14 + 5;
+}
+
 struct DialogTemplate {
     DLGTEMPLATE dialog{};
     WORD menu{}, window_class{}, title{}, points{9};
     wchar_t face[13]{L"Yu Gothic UI"};
-    DialogTemplate() {
+    explicit DialogTemplate(size_t count) {
         dialog.style = WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER | DS_SETFONT;
         dialog.cx = 354;
-        dialog.cy = 225;
+        dialog.cy = static_cast<short>(action_row(count) + 65);
     }
 };
 
@@ -68,7 +73,7 @@ struct AssociationDialog {
 
     void initialize() {
         SetWindowTextW(window, L"ファイルの一括関連付け");
-        rows = registry.read();
+        const int actions = action_row(rows.size());
         add(-1, L"STATIC", L"GVNで開きたい拡張子を選び、候補に登録します。\n"
             L"ダブルクリックで開く既定アプリは、Windowsの設定で選択します。", 0, 12, 10, 330, 27);
         const auto path = L"登録先  " + executable.wstring();
@@ -79,13 +84,13 @@ struct AssociationDialog {
             add(first_type + static_cast<int>(i), L"BUTTON", L"", WS_TABSTOP | BS_AUTOCHECKBOX,
                 12 + col * 168, 57 + row * 14, 162, 14);
         }
-        add(all_id, L"BUTTON", L"すべて選択", WS_TABSTOP, 12, 160, 67, 17);
-        add(none_id, L"BUTTON", L"すべて解除", WS_TABSTOP, 85, 160, 67, 17);
+        add(all_id, L"BUTTON", L"すべて選択", WS_TABSTOP, 12, actions, 67, 17);
+        add(none_id, L"BUTTON", L"すべて解除", WS_TABSTOP, 85, actions, 67, 17);
         add(status_id, L"STATIC", L"GVNが既定の形式を外す場合は、先にWindowsで別のアプリを選んでください。",
-            0, 12, 183, 330, 20);
-        add(apply_id, L"BUTTON", L"登録を反映", WS_TABSTOP, 99, 203, 70, 17);
-        add(windows_id, L"BUTTON", L"Windowsの既定設定", WS_TABSTOP, 175, 203, 104, 17);
-        add(IDCANCEL, L"BUTTON", L"閉じる", WS_TABSTOP | BS_DEFPUSHBUTTON, 285, 203, 57, 17);
+            0, 12, actions + 23, 330, 20);
+        add(apply_id, L"BUTTON", L"登録を反映", WS_TABSTOP, 99, actions + 43, 70, 17);
+        add(windows_id, L"BUTTON", L"Windowsの既定設定", WS_TABSTOP, 175, actions + 43, 104, 17);
+        add(IDCANCEL, L"BUTTON", L"閉じる", WS_TABSTOP | BS_DEFPUSHBUTTON, 285, actions + 43, 57, 17);
         set_rows();
         apply_ui_theme(window);
         ready = true;
@@ -198,8 +203,9 @@ struct AssociationDialog {
 }
 
 void show_file_associations(HWND owner, const std::filesystem::path &executable, const FileAssociations &registry) {
-    DialogTemplate layout;
     AssociationDialog dialog{registry, executable};
+    dialog.rows = registry.read();
+    DialogTemplate layout(dialog.rows.size());
     if (DialogBoxIndirectParamW(GetModuleHandleW(nullptr), &layout.dialog, owner, AssociationDialog::procedure,
                                 reinterpret_cast<LPARAM>(&dialog)) == -1)
         throw std::runtime_error("Cannot open file association dialog");

@@ -257,6 +257,7 @@ void Settings::load(const std::filesystem::path &path) {
     ui_theme=integer(L"ui_theme",ui_theme,0,2,L"Interface");
     ui_density=integer(L"ui_density",ui_density,0,1,L"Interface");
     toolbar_overflow=integer(L"toolbar_overflow",toolbar_overflow,0,1,L"Interface")!=0;
+    crop_precision_zoom=integer(L"zoom",crop_precision_zoom,100,5000,L"CropPrecision");
     toast_enabled=integer(L"toast_enabled",toast_enabled,0,1,L"Feedback")!=0;
     command_sound=integer(L"command_sound",command_sound,0,1,L"Feedback")!=0;
     toast_view_commands=integer(L"toast_view_commands",toast_view_commands,0,1,L"Feedback")!=0;
@@ -511,6 +512,13 @@ void Settings::load(const std::filesystem::path &path) {
     GVN_SAVE_BOOL("png_interlaced", png.interlaced);
     GVN_SAVE_BOOL("webp_lossless", webp.lossless);
     GVN_SAVE_BOOL("webp_preserve_alpha", webp.preserve_alpha);
+    GVN_SAVE_INT("avif_quality", avif.quality, 0, 100);
+    GVN_SAVE_INT("avif_level", avif.level, 0, 10);
+    GVN_SAVE_INT("avif_threads", avif.threads, 1, 64);
+    GVN_SAVE_BOOL("avif_auto_threads", avif.auto_threads);
+    GVN_SAVE_BOOL("avif_lossless", avif.lossless);
+    GVN_SAVE_BOOL("avif_preserve_alpha", avif.preserve_alpha);
+    GVN_SAVE_BOOL("avif_skip_patterns", avif.skip_patterns);
     GVN_SAVE_INT("webp_quality", webp.quality, 0, 100);
     GVN_SAVE_INT("webp_method", webp.method, 0, 6);
     GVN_SAVE_INT("webp_matte", webp.matte, 0, 0xffffff);
@@ -525,7 +533,7 @@ void Settings::load(const std::filesystem::path &path) {
 #undef GVN_SAVE_BOOL
 #undef GVN_SAVE_INT
     saving.last_format =
-        static_cast<SaveFormat>(saved_number(L"last_format", static_cast<int>(saving.last_format), 0, 4));
+        static_cast<SaveFormat>(saved_number(L"last_format", static_cast<int>(saving.last_format), 0, static_cast<int>(SaveFormat::Avif)));
     saving.bmp_bits = saved_number(L"bmp_bits", saving.bmp_bits, 0, 24);
     if (saving.bmp_bits != 0 && saving.bmp_bits != 1 && saving.bmp_bits != 4 && saving.bmp_bits != 8 &&
         saving.bmp_bits != 16 && saving.bmp_bits != 24)
@@ -786,6 +794,7 @@ void Settings::save(const std::filesystem::path &path) const {
     write(L"Interface",L"ui_theme",std::to_wstring(ui_theme));
     write(L"Interface",L"ui_density",std::to_wstring(ui_density));
     write(L"Interface",L"toolbar_overflow",std::to_wstring(toolbar_overflow));
+    write(L"CropPrecision",L"zoom",std::to_wstring(std::clamp(crop_precision_zoom,100,5000)));
     write(L"Feedback",L"toast_enabled",std::to_wstring(toast_enabled));
     write(L"Feedback",L"command_sound",std::to_wstring(command_sound));
     write(L"Feedback",L"toast_view_commands",std::to_wstring(toast_view_commands));
@@ -921,6 +930,13 @@ void Settings::save(const std::filesystem::path &path) const {
     GVN_FORMAT_SAVE("png_interlaced", png.interlaced);
     GVN_FORMAT_SAVE("webp_lossless", webp.lossless);
     GVN_FORMAT_SAVE("webp_preserve_alpha", webp.preserve_alpha);
+    GVN_FORMAT_SAVE("avif_quality", avif.quality);
+    GVN_FORMAT_SAVE("avif_level", avif.level);
+    GVN_FORMAT_SAVE("avif_threads", avif.threads);
+    GVN_FORMAT_SAVE("avif_auto_threads", avif.auto_threads);
+    GVN_FORMAT_SAVE("avif_lossless", avif.lossless);
+    GVN_FORMAT_SAVE("avif_preserve_alpha", avif.preserve_alpha);
+    GVN_FORMAT_SAVE("avif_skip_patterns", avif.skip_patterns);
     GVN_FORMAT_SAVE("webp_quality", webp.quality);
     GVN_FORMAT_SAVE("webp_method", webp.method);
     GVN_FORMAT_SAVE("webp_matte", webp.matte);

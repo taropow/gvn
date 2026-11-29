@@ -1,3 +1,7 @@
 third_party/picojson/** -text
 third_party/libwebp/** -text
+third_party/zlib/** -text
+third_party/libpng/** -text
+third_party/libjpeg-turbo/** -text
+third_party/giflib/** -text
 /portable/** -text

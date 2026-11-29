@@ -77,5 +77,19 @@
     "archive_sha256": "e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564",
     "files": 367,
     "source_files_sha256": "97c615dd3e7a973679490a10c0ca0e0c135222b9e4eac282aa21548b312804da"
+  },
+{
+    "repository": "https://github.com/AOMediaCodec/libavif",
+    "archive_sha256": "d3147ece4edd43fce03ab0b2f465a9c3f852c90adfa205aea4125315e8fb564f",
+    "revision": "v1.4.2",
+    "source": "libavif-sys-0.18.0+libavif.1.4.2.crate",
+    "name": "libavif"
+  },
+  {
+    "repository": "https://aomedia.googlesource.com/aom",
+    "archive_sha256": "4fb571e6ba72de3f95bf11a86724aecb2e21a7aa396a205c84e65fb7ac1c842b",
+    "revision": "v3.15.3",
+    "source": "libaom-sys-0.18.1+libaom.3.15.3.crate",
+    "name": "libaom"
   }
 ]

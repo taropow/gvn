@@ -2,7 +2,7 @@
     std::optional<DisplayRequest> failed_sampling;
     DisplayRequest display_request() const {return {image,player.frame,view,renderer.filter(view)};}
     bool asynchronous_display() const {
-        return image&&!floating&&!cropping&&!previewing_mask()&&(!image->animated()||!player.playing)&&
+        return image&&!image->svg&&!floating&&!cropping&&!previewing_mask()&&(!image->animated()||!player.playing)&&
             !renderer.resizing&&!renderer.dragging_low&&background_display_sample(*image,view,renderer.filter(view));
     }
     void cancel_invalid_sampling() {

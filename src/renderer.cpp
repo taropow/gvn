@@ -1,4 +1,5 @@
 #include "gvn/renderer.h"
+#include "gvn/svg.h"
 #include "gvn/viewport_transform.h"
 #include "pixel_conversion.h"
 #include <chrono>
@@ -8,6 +9,8 @@
 using Microsoft::WRL::ComPtr;
 namespace gvn {
 namespace {
+constexpr int kSvgSample = -2;
+
 class DrawTimer {
     double *output;
     std::chrono::steady_clock::time_point started;
@@ -191,7 +194,7 @@ bool Renderer::sampling_limited(const View &view) const {
     return w > 0 && h > 0 && ((w + 4) * (h + 4) > 64.0 * 1024 * 1024 / 4 || w + 4 > 16384 || h + 4 > 16384);
 }
 int Renderer::filter(const View &view) const {
-    if (nearest || std::abs(view.scale-1)<1e-9)return DisplaySimple;
+    if (nearest || crop_pixel_view(view) || std::abs(view.scale-1)<1e-9)return DisplaySimple;
     const auto method=std::clamp(view.scale<1?down:up,0,kLastDisplayFilter);
     // Selected quality applies to fit, manual zoom and selection tools alike.
     // Interactive previews may use Linear temporarily, then restore the chosen method.
@@ -203,12 +206,16 @@ static bool aligned_display_grid(const Image *image, const View &view) {
     return std::abs(width - std::round(width)) < 1e-9 && std::abs(height - std::round(height)) < 1e-9;
 }
 bool Renderer::sample_current(const Image *image, size_t frame, const View &view) const {
-    const int method = std::abs(view.scale - 1) < 1e-9 ? DisplaySimple : filter(view);
-    if (!image || tile.bgra.empty() || sampled != image || sampled_frame != frame ||
-        sampled_method != method || sampled_view.scale != view.scale)
+    if (!image || sampled != image || sampled_frame != frame || sampled_view.scale != view.scale)
         return false;
-    if (sampled_view.left() == view.left() && sampled_view.top() == view.top() &&
-        sampled_view.width == view.width && sampled_view.height == view.height)
+    const bool same_area = sampled_view.left() == view.left() && sampled_view.top() == view.top() &&
+                           sampled_view.width == view.width && sampled_view.height == view.height;
+    if (sampled_method == kSvgSample)
+        return image->svg && same_area;
+    const int method = std::abs(view.scale - 1) < 1e-9 ? DisplaySimple : filter(view);
+    if (tile.bgra.empty() || sampled_method != method)
+        return false;
+    if (same_area)
         return true;
     // A rounded scaled extent introduces fractional D2D bitmap scaling. Drawing
     // a larger tile can change edge coverage there, so retain exact old bounds.
@@ -231,9 +238,18 @@ bool Renderer::prepare_sample(const Image *image, size_t frame, const View &view
         prepared_frame = uploaded_frame = SIZE_MAX;
         bitmap.Reset();
     }
-    const int method = std::abs(view.scale - 1) < 1e-9 ? DisplaySimple : filter(view);
     // DC and HWND targets can have different limits. Very wide sources still use visible tiles.
     bitmap_limit = std::min(16384u, bitmap_limit);
+    if (image && image->svg) {
+        if (sampled_method == kSvgSample && sample_current(image, frame, view) &&
+            tile.width <= bitmap_limit && tile.height <= bitmap_limit)
+            return true;
+        if (auto vector_tile = render_svg_tile(*image, view, bitmap_limit)) {
+            adopt_sample(image, frame, view, kSvgSample, std::move(*vector_tile));
+            return true;
+        }
+    }
+    const int method = std::abs(view.scale - 1) < 1e-9 ? DisplaySimple : filter(view);
     const bool direct_actual = image && std::abs(view.scale - 1) < 1e-9 && image->width <= bitmap_limit &&
                                image->height <= bitmap_limit;
     if (!image || sampling_limited(view) || direct_actual) {
@@ -248,7 +264,7 @@ bool Renderer::prepare_sample(const Image *image, size_t frame, const View &view
         // and let Direct2D scale it; rebuild the selected-quality tile after the gesture.
         tile={};sampled=nullptr;sampled_bitmap.Reset();return false;
     }
-    if (!sample_current(image, frame, view)) {
+    if (sampled_method == kSvgSample || !sample_current(image, frame, view)) {
         // Fit, zoom and pan all borrow the source. The sampler converts only visible
         // columns/rows, so a small viewport never requires an image-sized BGRA copy.
         View area = view;
@@ -301,6 +317,10 @@ bool Renderer::can_draw_cached(const Image *image,size_t frame,const View &view)
     if (!image) return false;
     if (sampled != image || sampled_frame != frame || tile.bgra.empty())
         return uploaded == image && uploaded_frame == frame && bitmap;
+    // A resize can reuse a previous tile. A smooth tile already contains blended
+    // pixels, and scaling any old tile again can move the source pixel boundaries.
+    if (crop_pixel_view(view) && (sampled_method != DisplaySimple || sampled_view.scale != view.scale))
+        return false;
     const double ratio = view.scale / sampled_view.scale;
     const double left = view.left() + (tile.left - sampled_view.left()) * ratio;
     const double top = view.top() + (tile.top - sampled_view.top()) * ratio;

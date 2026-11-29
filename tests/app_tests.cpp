@@ -177,7 +177,7 @@ struct AppAudit {
             paths.pop_front();
             return result;
         };
-        app.dialogs.save_file = [&](HWND owner, const auto &initial, const auto &name, SaveOptions &) {
+        app.dialogs.save_file = [&](HWND owner, const auto &initial, const auto &name, SaveOptions &, AvifSavePreview *) {
             return app.dialogs.image_file(owner, true, initial, name);
         };
         app.dialogs.folder = [&](HWND, const wchar_t *) {
@@ -1187,7 +1187,7 @@ struct AppAudit {
         const auto rgba = app.image->frames[0].pixels;
         const auto before = app.settings.saving;
         app.dialogs.save_file = [&](HWND owner, const auto &initial, const auto &name,
-                                    SaveOptions &proposed) {
+                                    SaveOptions &proposed, AvifSavePreview *) {
             proposed.png.interlaced = true;
             proposed.png.compression = 0;
             proposed.keep_times = proposed.uppercase_extension = true;
@@ -7035,7 +7035,7 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
         CHECK(indices->palette[0]==indices->palette[1]&&indices->index(0,0)==0&&indices->index(1,0)==1);
         const auto target=temporary/L"first-frame.png";unsigned dialogs{};bool cancel=true;const auto saving=app.settings.saving;
         app.settings.save_dialog=true;
-        app.dialogs.save_file=[&](HWND owner,const auto &folder,const auto &,SaveOptions &proposed){
+        app.dialogs.save_file=[&](HWND owner,const auto &folder,const auto &,SaveOptions &proposed, AvifSavePreview *){
             ++dialogs;CHECK(owner==app.hwnd&&same_path(folder,temporary)&&app.image==still&&proposed==saving);
             return cancel?std::filesystem::path{}:target;
         };
@@ -7047,6 +7047,368 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
         command(Save);CHECK(dialogs==2&&!app.modified&&load_image(target).frames[0].pixels==edited);
         options=app.settings;options.gif_animation=true;app.apply_settings(options);wait();open(source);
         CHECK(app.image->frames.size()==2&&read_file(source)==bytes&&app.image->frames[0].pixels==expected.frames[0].pixels);
+    }
+    void crop_uses_whole_source_pixels() {
+        using namespace editor_id;
+        ShowWindow(app.hwnd, SW_SHOWNOACTIVATE);
+        SetWindowPos(app.hwnd, nullptr, 0, 0, 1500, 800, SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
+        app.settings.confirm_unsaved=false;
+        auto source=new_image(100,90);
+        for(unsigned y=0;y<90;++y)for(unsigned x=0;x<100;++x)
+            source.frames[0].pixels[y*100+x]={uint8_t(x),uint8_t(y),uint8_t((x+y)%2?255:0),255};
+        app.replace(source,false,true);
+        app.selection={10,10,40,40};
+        command(ToolCrop);
+        const auto field=[&](int id,const wchar_t *value){
+            const auto h=app.editor_chrome.control(id);
+            SetFocus(h);SetWindowTextW(h,value);SetFocus(app.hwnd);
+        };
+        field(X,L"17.95");field(Y,L"12.59");field(W,L"32.13");field(H,L"25.83");
+        CHECK(app.cropping->box.width==32&&app.cropping->box.height==26);
+        const auto centered=app.cropping->box;
+        field(W,L"33");field(W,L"32");
+        CHECK(app.cropping->box.cx==centered.cx&&app.cropping->box.cy==centered.cy);
+        field(CropTop,L"9.59");field(CropLeft,L"17.95");
+        field(CropRight,L"48.12");field(CropBottom,L"50.45");
+        CHECK(app.editor_chrome.text(X)==L"18"&&app.editor_chrome.text(Y)==L"10");
+        CHECK(app.crop_edge_amount(CropRight)==48&&app.crop_edge_amount(CropBottom)==50);
+        CHECK(app.editor_chrome.wheel_control(CropTop,WHEEL_DELTA));
+        CHECK(app.crop_edge_amount(CropTop)==11);
+
+        app.crop_zoom_point({35,25},1200);
+        const auto p=selection_screen(35,25);
+        app.pointer_down(0,p,MK_LBUTTON);
+        CHECK(app.crop_drag&&app.crop_drag->hit==FloatMove);
+        app.pointer_move({p.x+3,p.y-3},MK_LBUTTON);
+        CHECK(app.crop_edge_amount(CropLeft)==18&&app.crop_edge_amount(CropTop)==11);
+        app.pointer_up(0,{p.x+10,p.y-10});
+        CHECK(app.crop_edge_amount(CropLeft)==19&&app.crop_edge_amount(CropTop)==10);
+        const auto handle=app.cropping->box.handles()[4];
+        app.crop_zoom_point(handle,1200);
+        const auto q=selection_screen(int(handle.x),int(handle.y));
+        app.pointer_down(0,q,MK_LBUTTON);
+        CHECK(app.crop_drag&&app.crop_drag->hit==4);
+        app.pointer_move({q.x+8,q.y+15},MK_LBUTTON);
+        CHECK(app.cropping->box.width==35&&app.cropping->box.height==30);
+        app.pointer_up(0,{q.x+8,q.y+15});
+        CHECK(app.crop_edge_amount(CropLeft)==19&&app.crop_edge_amount(CropTop)==10);
+        command(CommitSelection);
+        CHECK(!app.cropping&&app.image->width==35&&app.image->height==30);
+        for(unsigned y=0;y<30;++y)for(unsigned x=0;x<35;++x)
+            CHECK(app.image->frames[0].pixels[y*35+x]==source.frames[0].pixels[(y+10)*100+x+19]);
+    }
+    void crop_anchor_round_trips_in_both_precision_modes() {
+        using namespace editor_id;
+        app.replace(new_image(320,200),false,true);
+        app.selection={80,55,160,90};
+        command(ToolCrop);
+        const auto control=[&](int id){return app.editor_chrome.control(id);};
+        const auto edit=[&](int id,double value){
+            SetWindowTextW(control(id),std::to_wstring(value).c_str());
+            app.editor_notification(id,EN_KILLFOCUS);
+        };
+        const auto initial=app.cropping->box;
+        for(bool decimals:{false,true}){
+            if(decimals)SendMessageW(control(CropDecimal),BM_CLICK,0,0);
+            CHECK(app.editor_chrome.crop_decimal()==decimals);
+            for(int anchor=0;anchor<9;++anchor) {
+                SendMessageW(control(Anchor),CB_SETCURSEL,anchor,0);
+                const auto point=[&]{
+                    const auto &b=app.cropping->box;
+                    return b.point((anchor%3-1)*b.width/2,(anchor/3-1)*b.height/2);
+                };
+                const auto fixed=point();
+                for(double angle:{0.,15.,-20.}) {
+                    edit(Angle,angle);
+                    for(int k=0;k<8;++k)for(int id:{W,H})for(int sign:{1,-1}) {
+                        CHECK(app.editor_chrome.wheel_control(id,sign*WHEEL_DELTA));
+                        const auto before=id==W?initial.width:initial.height;
+                        const auto changed=id==W?app.cropping->box.width:app.cropping->box.height;
+                        CHECK(std::abs(changed-before-sign*(decimals?0.1:1.0))<1e-8);
+                        auto p=point();CHECK(std::hypot(p.x-fixed.x,p.y-fixed.y)<1e-8);
+                        CHECK(app.editor_chrome.wheel_control(id,-sign*WHEEL_DELTA));
+                        p=point();CHECK(std::hypot(p.x-fixed.x,p.y-fixed.y)<1e-8);
+                        CHECK(std::abs(app.cropping->box.width-initial.width)<1e-8);
+                        CHECK(std::abs(app.cropping->box.height-initial.height)<1e-8);
+                    }
+                }
+                edit(Angle,0);
+                app.apply_editor_bounds();
+                CHECK(std::hypot(app.cropping->box.cx-initial.cx,app.cropping->box.cy-initial.cy)<1e-8);
+            }
+        }
+        const auto old_width=app.cropping->box.width;
+        SendMessageW(control(CropRightPlus),BM_CLICK,0,0);
+        CHECK(std::abs(app.cropping->box.width-old_width+0.1)<1e-8);
+        SendMessageW(control(CropRightMinus),BM_CLICK,0,0);
+        CHECK(std::abs(app.cropping->box.width-old_width)<1e-8);
+        edit(Angle,2.25);edit(Scale,62.5);
+        CHECK(app.cropping->box.angle==2.25&&app.cropping->scale==0.625);
+        app.commit_crop();CHECK(app.image->width==100&&app.image->height==56);
+        command(ToolCrop);CHECK(!app.editor_chrome.crop_decimal());app.cancel_crop();
+    }
+    void crop_precision_edges_zoom_wheel_and_persistence() {
+        using namespace editor_id;
+        ShowWindow(app.hwnd,SW_SHOWNOACTIVATE);
+        SetWindowPos(app.hwnd,nullptr,0,0,1500,800,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
+        app.settings.confirm_unsaved=false;
+        app.replace(new_image(320,200),false,true);
+        const auto original=app.image;
+        app.selection={80,55,160,90};
+        command(ToolCrop);
+        CHECK(app.cropping&&app.image==original);
+        const auto control=[&](int id){const auto c=app.editor_chrome.control(id);CHECK(c);return c;};
+        const auto click=[&](int id){SendMessageW(control(id),BM_CLICK,0,0);};
+        CHECK(app.editor_chrome.text(CropLeft)==L"80"&&app.editor_chrome.text(CropRight)==L"80");
+        CHECK(app.editor_chrome.text(CropTop)==L"55"&&app.editor_chrome.text(CropBottom)==L"55");
+        CHECK(app.editor_chrome.text(CropZoom)==L"1600");
+        const auto original_box=app.cropping->box;
+        for(const auto [id,edge]:{std::pair{CropLeftPlus,CropLeft}, {CropRightPlus,CropRight},
+                                 {CropTopPlus,CropTop}, {CropBottomPlus,CropBottom}}){
+            const auto before=app.crop_edge_amount(edge);
+            click(id);
+            CHECK(std::abs(app.crop_edge_amount(edge)-(before+1))<1e-8);
+        }
+        CHECK(app.cropping->box.width==original_box.width-2&&app.cropping->box.height==original_box.height-2);
+        SetWindowTextW(control(CropRight),L"90");
+        SendMessageW(app.editor_chrome.top,WM_COMMAND,MAKEWPARAM(CropRight,EN_KILLFOCUS),reinterpret_cast<LPARAM>(control(CropRight)));
+        CHECK(std::abs(app.crop_edge_amount(CropRight)-90)<1e-8);
+        CHECK(std::abs(app.crop_edge_amount(CropLeft)-81)<1e-8);
+        const auto current=app.cropping->box;
+        for(int i=0;i<9;++i){
+            click(CropZoom0+i);
+            if(i==4){CHECK(!app.cropping->precision_zoom_active);continue;}
+            CHECK(app.cropping->precision_zoom_active&&std::abs(app.view.scale-16)<1e-8);
+            const auto p=current.point((i%3-1)*current.width/2,(i/3-1)*current.height/2);
+            CHECK(std::abs(app.view.left()+p.x*app.view.scale-app.view.width/2)<1.1);
+            CHECK(std::abs(app.view.top()+p.y*app.view.scale-app.view.height/2)<1.1);
+        }
+        SetWindowTextW(control(CropZoom),L"?");
+        click(CropZoom4);CHECK(!app.cropping->precision_zoom_active&&app.view.scale<16);
+        SetWindowTextW(control(CropZoom),L"1600");
+        click(CropZoom8);CHECK(app.cropping->precision_zoom_active&&std::abs(app.view.scale-16)<1e-8);
+        SetFocus(app.hwnd);
+        const auto focus=GetFocus();
+        const auto wheel=[&](int id,int delta){
+            // A noninteractive window station cannot use WindowFromPoint.
+            // Exercise the same value/notification path after target selection.
+            CHECK(app.editor_chrome.wheel_control(id,delta));
+            CHECK(GetFocus()==focus);
+        };
+        const auto before_y=app.cropping->box.cy;
+        wheel(Y,60);CHECK(app.cropping->box.cy==before_y);
+        wheel(Y,60);CHECK(std::abs(app.cropping->box.cy-before_y-1)<1e-8);
+        SetFocus(control(X));CHECK(GetFocus()==control(X));
+        const auto pending_x=app.editor_chrome.text(X);
+        SetWindowTextW(control(X),L"-");
+        CHECK(app.editor_chrome.wheel_control(Y,WHEEL_DELTA));
+        CHECK(GetFocus()==control(X)&&std::abs(app.cropping->box.cy-before_y-2)<1e-8);
+        CHECK(app.editor_chrome.text(X)==L"-");
+        SetWindowTextW(control(X),pending_x.c_str());
+        SetFocus(app.hwnd);CHECK(GetFocus()==focus);
+        const auto before_zoom=app.view.scale;
+        wheel(CropZoom,120);
+        CHECK(app.settings.crop_precision_zoom==1601);
+        CHECK(app.view.scale>before_zoom);
+        const auto anchor=SendMessageW(control(Anchor),CB_GETCURSEL,0,0);
+        wheel(Anchor,120);
+        CHECK(SendMessageW(control(Anchor),CB_GETCURSEL,0,0)==anchor-1);
+        SetWindowTextW(control(Angle),L"30");
+        SendMessageW(app.editor_chrome.top,WM_COMMAND,MAKEWPARAM(Angle,EN_KILLFOCUS),reinterpret_cast<LPARAM>(control(Angle)));
+        CHECK(std::abs(app.cropping->box.angle-30)<1e-8);
+        for(int edge:{CropLeft,CropRight,CropTop,CropBottom}){
+            CHECK(!IsWindowEnabled(control(edge)));
+            CHECK(app.editor_chrome.text(edge)==L"—");
+        }
+        const auto rotated=app.cropping->box;
+        const auto fixed=rotated.point(-rotated.width/2,0);
+        const auto pan_x=app.view.pan_x,pan_y=app.view.pan_y;
+        click(CropRightPlus);
+        const auto changed=app.cropping->box;
+        const auto fixed_after=changed.point(-changed.width/2,0);
+        CHECK(std::abs(changed.width-(rotated.width-1))<1e-8);
+        CHECK(std::hypot(fixed.x-fixed_after.x,fixed.y-fixed_after.y)<1e-8);
+        CHECK(app.view.pan_x==pan_x&&app.view.pan_y==pan_y);
+        app.settings.save(app.config);
+        Settings restored;restored.load(app.config);CHECK(restored.crop_precision_zoom==1601);
+        click(Cancel);CHECK(!app.cropping&&app.image==original&&!app.modified);
+        command(ToolCrop);CHECK(app.cropping&&app.editor_chrome.text(CropZoom)==L"1601");
+        click(Apply);CHECK(!app.cropping&&app.image!=original&&app.undo_image==original);
+        command(Undo);CHECK(app.image==original&&!app.modified);
+    }
+    void crop_precision_close_saves_focused_zoom_and_keeps_last_valid_value() {
+        const auto close_with_focused_zoom=[](AppAudit &audit,const wchar_t *text,int previous,int expected){
+            ShowWindow(audit.app.hwnd,SW_SHOWNOACTIVATE);
+            audit.app.settings.confirm_unsaved=false;
+            audit.app.settings.crop_precision_zoom=previous;
+            audit.app.replace(new_image(320,200),false,true);
+            audit.command(ToolCrop);
+            const auto field=audit.app.editor_chrome.control(editor_id::CropZoom);
+            CHECK(field&&audit.app.cropping);
+            SetFocus(field);CHECK(GetFocus()==field);
+            SetWindowTextW(field,text);
+            CHECK(audit.app.settings.crop_precision_zoom==previous);
+            audit.app.message(WM_CLOSE,0,0);
+            CHECK(!IsWindow(audit.app.hwnd));
+            Settings restored;restored.load(audit.app.config);
+            CHECK(restored.crop_precision_zoom==expected);
+        };
+        close_with_focused_zoom(*this,L"2401",1600,2401);
+        {
+            AppAudit invalid;
+            close_with_focused_zoom(invalid,L"",2300,2300);
+        }
+        {
+            AppAudit out_of_range;
+            close_with_focused_zoom(out_of_range,L"5001",2100,2100);
+        }
+    }
+    void crop_overflow_scrollbars_and_wheels_pan_without_changing_the_crop() {
+        using namespace editor_id;
+        ShowWindow(app.hwnd,SW_SHOWNOACTIVATE);
+        CHECK(SetWindowPos(app.hwnd,nullptr,0,0,1000,800,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE));
+        app.settings.scrollbars=app.settings.full_scrollbars=false;
+        app.settings.mouse.basic_wheel(true);
+        app.settings.mouse.slow_wheel=false;
+        app.settings.mouse.wheel_scroll=60;
+        app.replace(new_image(320,200),false,true);
+        app.selection={40,30,120,80};
+        command(ToolCrop);
+        app.crop_zoom_button(4);
+        CHECK(!app.canvas_bars.horizontal&&!app.canvas_bars.vertical);
+        app.crop_zoom_point({160,100},1200);
+        CHECK(skitch_visible(app.canvas_horizontal)&&skitch_visible(app.canvas_vertical));
+        const auto original=app.cropping->box;
+        const auto wheel=[&](UINT msg,int delta){
+            POINT p{app.left+int(app.view.width/2),app.top+int(app.view.height/2)};
+            ClientToScreen(app.hwnd,&p);
+            SendMessageW(app.hwnd,msg,MAKEWPARAM(0,delta),MAKELPARAM(p.x,p.y));
+        };
+        const auto pos=[](HWND bar){return GetScrollPos(bar,SB_CTL);};
+        const auto horizontal=app.canvas_horizontal,vertical=app.canvas_vertical;
+        const int x=pos(horizontal),y=pos(vertical);
+        SetFocus(app.editor_chrome.control(X));
+        wheel(WM_MOUSEWHEEL,-WHEEL_DELTA/2);
+        CHECK(pos(vertical)==y+30&&pos(horizontal)==x);
+        wheel(WM_MOUSEHWHEEL,WHEEL_DELTA);
+        CHECK(pos(horizontal)==x+60&&pos(vertical)==y+30);
+        wheel(WM_MOUSEHWHEEL,-WHEEL_DELTA);
+        wheel(WM_MOUSEWHEEL,WHEEL_DELTA/2);
+        CHECK(pos(horizontal)==x&&pos(vertical)==y&&GetFocus()==app.editor_chrome.control(X));
+        SendMessageW(app.hwnd,WM_HSCROLL,SB_PAGERIGHT,reinterpret_cast<LPARAM>(horizontal));
+        SendMessageW(app.hwnd,WM_VSCROLL,SB_LINEDOWN,reinterpret_cast<LPARAM>(vertical));
+        CHECK(pos(horizontal)>x&&pos(vertical)>y);
+        CHECK(app.cropping&&app.cropping->box.cx==original.cx&&app.cropping->box.cy==original.cy);
+        CHECK(app.cropping->box.width==original.width&&app.cropping->box.height==original.height&&app.view.scale==12);
+        command(Fullscreen);app.crop_zoom_point({160,100},5000);
+        CHECK(app.cropping&&app.canvas_bars.horizontal&&app.canvas_bars.vertical);
+        command(Fullscreen);
+        command(CancelSelection);
+        CHECK(!app.cropping&&!app.canvas_bars.horizontal&&!app.canvas_bars.vertical);
+        CHECK(!app.settings.scrollbars&&!app.settings.full_scrollbars);
+
+        for(bool wide:{true,false}){
+            app.replace(new_image(wide?320:1,wide?1:320),false,true);
+            command(ToolCrop);app.crop_zoom_point({wide?160.:.5,wide?.5:160.},1200);
+            CHECK(app.canvas_bars.horizontal==wide&&app.canvas_bars.vertical==!wide);
+            const auto px=app.view.pan_x,py=app.view.pan_y;
+            wheel(wide?WM_MOUSEWHEEL:WM_MOUSEHWHEEL,WHEEL_DELTA);
+            CHECK(app.cropping&&app.view.scale==12&&app.view.pan_x==px&&app.view.pan_y==py);
+            wheel(wide?WM_MOUSEHWHEEL:WM_MOUSEWHEEL,WHEEL_DELTA);
+            CHECK(wide?app.view.pan_x<px:app.view.pan_y>py);
+            app.crop_zoom_button(4);
+            CHECK(!skitch_visible(horizontal)&&!skitch_visible(vertical));
+            command(CancelSelection);
+        }
+    }
+    void crop_precision_small_window_keeps_image_and_status_visible() {
+        ShowWindow(app.hwnd,SW_SHOWNOACTIVATE);
+        app.settings.confirm_unsaved=false;
+        app.replace(new_image(320,200),false,true);
+        const auto normal_minimum=app.minimum_window_size(466);
+        CHECK(SetWindowPos(app.hwnd,nullptr,0,0,466,350,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE));
+        app.layout();
+        command(FitImage);
+        CHECK(app.image&&app.view.height>60);
+        command(ToolCrop);
+        CHECK(app.cropping&&app.status_shown);
+        app.layout();
+        RECT panel{},status{};
+        CHECK(GetWindowRect(app.editor_chrome.top,&panel)&&GetWindowRect(app.status,&status));
+        // The settings panel and status bar must not cover each other; the image
+        // must retain usable viewport space after entering crop in a small window.
+        CHECK(panel.bottom<=status.top);
+        const UINT dpi=GetDpiForWindow(app.hwnd);
+        CHECK(app.view.height>=MulDiv(160,dpi?dpi:96,96));
+        CHECK(app.view.width>=MulDiv(64,dpi?dpi:96,96));
+        CHECK(app.view.scale>=.2);
+        CHECK(app.cropping->box.width==320&&app.cropping->box.height==200);
+        command(CancelSelection);
+        const auto restored_minimum=app.minimum_window_size(466);
+        CHECK(restored_minimum.cx==normal_minimum.cx&&restored_minimum.cy==normal_minimum.cy);
+        open(fixture(L"blend.apng"));
+        CHECK(app.image&&app.image->animated());
+        const auto animated=app.image;
+        const auto animated_minimum=app.minimum_window_size(466);
+        CHECK(SetWindowPos(app.hwnd,nullptr,0,0,466,350,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE));
+        app.layout();command(ToolCrop);app.layout();
+        CHECK(app.cropping&&app.image==animated);
+        CHECK(GetWindowRect(app.editor_chrome.top,&panel)&&GetWindowRect(app.status,&status));
+        CHECK(panel.bottom<=status.top&&app.view.height>=MulDiv(160,dpi?dpi:96,96));
+        command(CancelSelection);
+        const auto restored_animated_minimum=app.minimum_window_size(466);
+        CHECK(app.image==animated&&restored_animated_minimum.cx==animated_minimum.cx&&
+              restored_animated_minimum.cy==animated_minimum.cy);
+    }
+    void crop_precision_layout_fits_and_numbers_align() {
+        using namespace editor_id;
+        ShowWindow(app.hwnd,SW_SHOWNOACTIVATE);
+        app.replace(new_image(320,200),false,true);command(ToolCrop);
+        for(int logical:{1500,1180,1179,960,520,450,449,350})for(UINT dpi:{96u,144u,192u}){
+            const int width=MulDiv(logical,dpi,96);
+            const int height=app.editor_chrome.layout_top(app.hwnd,width,0,dpi,true,EditorPanel::Crop,true);
+            RECT panel{};GetClientRect(app.editor_chrome.top,&panel);CHECK(panel.right==width&&panel.bottom==height);
+            const int ids[]={X,Y,W,H,Angle,Scale,Anchor,Apply,Cancel,CropZoom,
+                CropZoom0,CropZoom1,CropZoom2,CropZoom3,CropZoom4,CropZoom5,CropZoom6,CropZoom7,CropZoom8,
+                CropTop,CropLeft,CropRight,CropBottom,
+                CropTopMinus,CropTopPlus,CropLeftMinus,CropLeftPlus,CropRightMinus,CropRightPlus,CropBottomMinus,CropBottomPlus};
+            std::vector<RECT> rects;
+            for(int id:ids){
+                const auto child=app.editor_chrome.control(id);CHECK(child&&skitch_visible(child));
+                RECT r{};GetWindowRect(child,&r);MapWindowPoints(nullptr,app.editor_chrome.top,reinterpret_cast<POINT *>(&r),2);
+                CHECK(r.left>=0&&r.top>=0&&r.right<=panel.right&&r.bottom<=panel.bottom);
+                for(const auto &previous:rects){RECT overlap{};CHECK(!IntersectRect(&overlap,&r,&previous));}
+                rects.push_back(r);
+            }
+            const auto bounds=[&](HWND child){
+                CHECK(child&&skitch_visible(child));RECT r{};CHECK(GetWindowRect(child,&r));
+                MapWindowPoints(nullptr,app.editor_chrome.top,reinterpret_cast<POINT *>(&r),2);
+                return r;
+            };
+            for(const auto [id,caption]:{std::pair{CropTop,L"上"}, {CropLeft,L"左"}, {CropRight,L"右"}, {CropBottom,L"下"}}){
+                const auto label=bounds(FindWindowExW(app.editor_chrome.top,nullptr,L"STATIC",caption));
+                const auto number=bounds(app.editor_chrome.control(id));
+                const auto minus=CropTopMinus+2*(id-CropTop);
+                CHECK(label.left>=0&&label.top>=0&&label.right<=width&&label.bottom<=height);
+                for(const auto &r:rects){RECT overlap{};CHECK(!IntersectRect(&overlap,&r,&label));}
+                if(id==CropLeft)CHECK(label.right<=bounds(app.editor_chrome.control(minus)).left);
+                if(id==CropRight)CHECK(label.left>=bounds(app.editor_chrome.control(minus+1)).right);
+                if(id==CropTop||id==CropBottom){
+                    CHECK(std::abs((label.left+label.right)-(number.left+number.right))<=2);
+                    CHECK(id==CropTop?label.bottom<=number.top:label.top>=number.bottom);
+                }
+                rects.push_back(label);
+            }
+            auto percent=FindWindowExW(app.editor_chrome.top,nullptr,L"STATIC",L"%");CHECK(percent);
+            RECT sign{},right{};GetWindowRect(percent,&sign);GetWindowRect(app.editor_chrome.control(CropZoom2),&right);
+            CHECK(std::abs(sign.right-right.right)<=1);
+            for(int id:{X,Y,W,H,Angle,Scale,CropZoom,CropTop,CropLeft,CropRight,CropBottom})
+                CHECK((GetWindowLongPtrW(app.editor_chrome.control(id),GWL_STYLE)&ES_RIGHT)!=0);
+        }
+        app.editor_chrome.layout_top(app.hwnd,960,0,96,true,EditorPanel::Transform,true);
+        for(int id:{X,Y,W,H,Angle,Scale})CHECK((GetWindowLongPtrW(app.editor_chrome.control(id),GWL_STYLE)&ES_RIGHT)==0);
+        CHECK(!skitch_visible(app.editor_chrome.control(CropZoom))&&!skitch_visible(app.editor_chrome.control(CropLeft)));
+        app.layout();
     }
 #include "selection_app_cases.inc"
 #include "editor_app_cases.inc"
@@ -7427,6 +7789,13 @@ APP_TEST(annotation_effect_controls_and_multiple_undo_redo_are_transactional)
 APP_TEST(multiple_undo_save_retarget_and_document_boundaries)
 APP_TEST(crop_main_toolbar_starts_visual_bounds_and_preserves_cancel_apply_undo)
 APP_TEST(skitch_crop_handles_numeric_bounds_buttons_cancel_apply_undo)
+APP_TEST(crop_uses_whole_source_pixels)
+APP_TEST(crop_anchor_round_trips_in_both_precision_modes)
+APP_TEST(crop_precision_edges_zoom_wheel_and_persistence)
+APP_TEST(crop_precision_close_saves_focused_zoom_and_keeps_last_valid_value)
+APP_TEST(crop_overflow_scrollbars_and_wheels_pan_without_changing_the_crop)
+APP_TEST(crop_precision_small_window_keeps_image_and_status_visible)
+APP_TEST(crop_precision_layout_fits_and_numbers_align)
 APP_TEST(skitch_bottom_export_moves_status_icon_names_formats_and_ole_payload)
 APP_TEST(status_temp_export_copies_current_image_path_and_preserves_document)
 APP_TEST(compact_editor_options_and_embedded_status_export)

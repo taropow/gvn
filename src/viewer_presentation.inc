@@ -74,6 +74,7 @@
             for(UINT id:{SelectMove,DeleteSelection,ClearSelection})editor_tools.enable(id,image&&!selection.empty()&&!floating&&!loading);
             editor_tools.enable(PasteSelection,!loading&&!floating);
         }
-        if(cropping)editor_chrome.bounds(cropping->box,cropping->scale);
+        if(cropping){editor_chrome.bounds(cropping->box,cropping->scale);
+            editor_chrome.crop_bounds(cropping->box,cropping->origin->width,cropping->origin->height);}
         else if(floating&&!floating->text_annotation)editor_chrome.bounds(floating->box);
     }

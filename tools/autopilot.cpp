@@ -721,7 +721,9 @@ const std::map<std::string, DWORD> save_ids{
     C(PngColor),  C(PngMatte),      C(Jpeg),           C(JpegProgressive), C(JpegQuality),
     C(JpegMatte), C(Bmp),           C(BmpTopDown),     C(BmpRle),          C(BmpBits),
     C(BmpMatte),  C(Gif),           C(GifInterlaced),  C(GifUncompressed), C(GifTransparency),
-    C(GifIndex),  C(GifMatte), C(Webp), C(WebpLossless), C(WebpQuality), C(WebpMethod), C(WebpAlpha), C(WebpMatte)
+    C(GifIndex),  C(GifMatte), C(Webp), C(WebpLossless), C(WebpQuality), C(WebpMethod), C(WebpAlpha), C(WebpMatte),
+    C(Avif), C(AvifQuality), C(AvifLossy), C(AvifLossless), C(AvifQualitySlider), C(AvifLevel),
+    C(AvifLevelSlider), C(AvifCpu), C(AvifAuto), C(AvifSkip), C(AvifAlpha), C(AvifSize)
 #undef C
 };
 } // namespace
@@ -1066,13 +1068,13 @@ struct Autopilot {
         };
         app.dialogs.boundary_beep = [&] { ++boundary_beeps; };
         app.dialogs.command_pip=[&]{++command_pips;};
-        app.dialogs.save_file = [&](HWND owner, const auto &initial, const auto &name, SaveOptions &options) {
+        app.dialogs.save_file = [&](HWND owner, const auto &initial, const auto &name, SaveOptions &options, AvifSavePreview *preview) {
             if (!save_target.empty()) {
                 const auto target = std::exchange(save_target, {});
                 save_open = true;
                 try {
                     const auto selected =
-                        choose_save_file(owner, target.parent_path(), target.filename().wstring(), options);
+                        choose_save_file(owner, target.parent_path(), target.filename().wstring(), options, preview);
                     save_open = false;
                     if (!selected.empty())
                         (void)output_path(utf8(selected.wstring()));
@@ -1082,7 +1084,7 @@ struct Autopilot {
                     throw;
                 }
             }
-            const auto selected = choose_save_file(owner, initial, name, options);
+            const auto selected = choose_save_file(owner, initial, name, options, preview);
             if (!selected.empty())
                 (void)output_path(utf8(selected.wstring()));
             return selected;
@@ -3549,7 +3551,10 @@ struct Autopilot {
             require(CountClipboardFormats() == 0, "Expected an empty private clipboard");
         } else if (op == "expect_clipboard_text") {
             std::wstring expected = widen(s.at(1));
-            if (s.size() > 2) {
+            if (s.size() > 2 && s.at(2) == "file") {
+                const auto bytes = read_file(path(s.at(1)), 1024 * 1024);
+                expected = widen(std::string(reinterpret_cast<const char *>(bytes.data()), bytes.size()));
+            } else if (s.size() > 2) {
                 auto expected_path = path(s.at(1));
                 expected_path.make_preferred();
                 expected = expected_path.wstring();
