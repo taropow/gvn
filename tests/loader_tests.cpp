@@ -712,7 +712,7 @@ TEST(gif_style_is_part_of_foreground_cache_and_prefetch_identity) {
     std::atomic<size_t> count{};
     Loader loader([&](Loaded value) { replies.at(count++).set_value(std::move(value)); });
     const auto file = std::filesystem::path(GVN_FIXTURES) /
-                      L"../../docs/verification/gif-reference-0.45/timing/assets/timing.gif";
+                      L"animation-policy/loader-timing.gif";
     const auto receive = [&](size_t index) {
         CHECK(futures[index].wait_for(std::chrono::seconds(3)) == std::future_status::ready);
         auto result = futures[index].get();
