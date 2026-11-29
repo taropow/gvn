@@ -11,8 +11,10 @@ struct ArchiveEntry {
 };
 class Archive {
     std::vector<uint8_t> bytes;
+    std::filesystem::path file;
 
   public:
+    explicit Archive(std::filesystem::path path) : file(std::move(path)) {}
     explicit Archive(std::vector<uint8_t> data) : bytes(std::move(data)) {}
     std::vector<ArchiveEntry> entries(const std::function<bool()> &cancel = {}) const;
     Image read(uint32_t index, const LoadingOptions &options = {}, size_t limit = kDecodeLimit,

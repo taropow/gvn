@@ -82,7 +82,7 @@ OpenMatch prepare_open(const OpenQuery &query, const std::function<bool()> &canc
         return result;
     if (!directory && (member || _wcsicmp(absolute.extension().c_str(), L".zip") == 0)) {
         result.archive = source_file(absolute);
-        Archive zip(read_file(result.archive));
+        Archive zip(result.archive);
         if (stopped())
             return result;
         result.entries = zip.entries(cancel);
