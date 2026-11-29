@@ -114,18 +114,20 @@ std::vector<uint8_t> encode_for_save(const Image &image, size_t frame, SaveForma
         throw std::invalid_argument("Invalid save format");
     }
 }
+const wchar_t *default_save_extension(SaveFormat format, bool uppercase) {
+    static constexpr const wchar_t *lower[]{L"png", L"jpg", L"bmp", L"gif", L"webp"};
+    static constexpr const wchar_t *upper[]{L"PNG", L"JPG", L"BMP", L"GIF", L"WEBP"};
+    const auto index = static_cast<unsigned>(format);
+    if (index >= std::size(lower))
+        throw std::invalid_argument("Invalid default save format");
+    return uppercase ? upper[index] : lower[index];
+}
 std::filesystem::path save_target(std::filesystem::path path, const SaveOptions &options) {
     if (path.empty() || path.filename().empty())
         throw std::invalid_argument("An image filename is required");
     if (!path.has_extension()) {
-        static constexpr const wchar_t *extensions[]{L".png", L".jpg", L".bmp", L".gif", L".webp"};
-        if (static_cast<unsigned>(options.last_format) >= std::size(extensions))
-            throw std::invalid_argument("Invalid default save format");
-        std::wstring extension = extensions[static_cast<unsigned>(options.last_format)];
-        if (options.uppercase_extension)
-            for (auto &c : extension)
-                c = static_cast<wchar_t>(std::towupper(c));
-        path += extension;
+        path += L".";
+        path += default_save_extension(options.last_format, options.uppercase_extension);
     }
     (void)save_format(path);
     return path;

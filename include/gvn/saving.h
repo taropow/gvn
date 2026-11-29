@@ -63,6 +63,8 @@ struct SaveOptions {
 };
 std::vector<uint8_t> encode_for_save(const Image &image, size_t frame, SaveFormat format,
                                      const SaveOptions &options,const ImageMetadata *metadata=nullptr);
+// Default suffix without a leading dot, as expected by the Windows save dialog.
+const wchar_t *default_save_extension(SaveFormat format, bool uppercase);
 // Only missing extensions are supplied or uppercased; explicit extensions choose the codec.
 std::filesystem::path save_target(std::filesystem::path path, const SaveOptions &options);
 SaveFormat save_format(const std::filesystem::path &path);
