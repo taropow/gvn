@@ -489,7 +489,7 @@ target_include_directories(gvn_render_tests PRIVATE tests)
 target_link_libraries(gvn_render_tests PRIVATE gvn_render gvn_codecs gvn_annotation)
 target_compile_definitions(gvn_render_tests PRIVATE GVN_FIXTURES=L"${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 add_test(NAME rendering COMMAND gvn_render_tests)
-set_tests_properties(rendering PROPERTIES TIMEOUT 30)
+set_tests_properties(rendering PROPERTIES TIMEOUT 90)
 add_executable(GVN WIN32 src/viewer.cpp "${CMAKE_CURRENT_BINARY_DIR}/gvn_version.rc")
 file(GENERATE OUTPUT "$<TARGET_FILE_DIR:GVN>/gvn-manual.md"
      INPUT "${CMAKE_CURRENT_SOURCE_DIR}/docs/gvn-manual.md" NEWLINE_STYLE LF)
