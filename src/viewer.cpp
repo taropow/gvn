@@ -2024,10 +2024,16 @@ class App {
         auto proposed = settings.saving;
         if (save_as || (settings.save_dialog && !overwrite_replacement)) {
             auto base = (!current_name.empty() && current_name.find(L'/') == std::wstring::npos)
-                            ? std::filesystem::path(current_name).stem().wstring() + (save_as ? L"" : ext)
+                            ? std::filesystem::path(current_name).stem().wstring()
                             : L"image";
             if (image->format == L"見開き")
                 base = L"spread";
+            if (save_as) {
+                base += L".";
+                base += default_save_extension(proposed.last_format, proposed.uppercase_extension);
+            } else {
+                base += ext;
+            }
             auto initial = target.empty() ? folder : target.parent_path();
             std::error_code ec;
             if (save_as && settings.remember_save_folder &&
