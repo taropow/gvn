@@ -212,6 +212,21 @@ TEST(native_dialog_controls_stage_changes_and_apply_in_an_isolated_hive) {
         const auto png = find_text(dialog, L".png"), zip = find_text(dialog, L".zip（書庫内の画像）");
         const auto all = find_text(dialog, L"すべて選択");
         CHECK(png && zip && all);
+        const auto svg = find_text(dialog, L".svg");
+        const auto avif = find_text(dialog, L".avif");
+        CHECK(avif && IsWindowEnabled(avif) && SendMessageW(avif, BM_GETCHECK, 0, 0) == BST_UNCHECKED);
+        CHECK(svg && IsWindowEnabled(svg));
+        CHECK(SendMessageW(svg, BM_GETCHECK, 0, 0) == BST_UNCHECKED);
+        for (const auto &entry : registry.read()) {
+            const auto control = std::wstring_view(entry.extension) == L".zip"
+                ? zip : find_text(dialog, entry.extension);
+            RECT bounds{}, client{};
+            CHECK(control && GetWindowRect(control, &bounds) && GetClientRect(dialog, &client));
+            MapWindowPoints(nullptr, dialog, reinterpret_cast<POINT *>(&bounds), 2);
+            POINT center{(bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2};
+            CHECK(bounds.left >= 0 && bounds.top >= 0 && bounds.right <= client.right &&
+                  bounds.bottom <= client.bottom && ChildWindowFromPoint(dialog, center) == control);
+        }
         CHECK(SendMessageW(png, BM_GETCHECK, 0, 0) == BST_UNCHECKED);
         SendMessageW(all, BM_CLICK, 0, 0);
         CHECK(SendMessageW(png, BM_GETCHECK, 0, 0) == BST_CHECKED);

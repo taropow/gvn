@@ -1,9 +1,11 @@
 #include "gvn/save_dialog.h"
+#include "gvn/avif_save_preview.h"
 #include <commdlg.h>
 #include <commctrl.h>
 #include <dlgs.h>
 #include <array>
 #include <cstring>
+#include <cmath>
 #include <functional>
 #include <iomanip>
 #include <map>
@@ -25,12 +27,17 @@ class Dialog {
     SaveOptions initial;
     SaveFormat current;
     HWND window{}, parent{}, common{};
-    std::array<HWND, 5> panes{};
+    std::array<HWND, 6> panes{};
     std::map<DWORD, HWND> widgets;
-    std::wstring extension;
     OPENFILENAMEW file{};
     std::array<wchar_t, 32768> filename{};
     int minimum_width{};
+    AvifSavePreview *preview;
+    std::optional<AvifSaveOptions> requested;
+    HWND size_tip{};
+    std::wstring exact_size;
+    bool controls_ready{}, syncing{}, dragging{};
+    static constexpr UINT_PTR debounce = 311, poll = 312;
     static constexpr UINT apply_format = WM_APP + 273;
     std::optional<SaveFormat> pending_format;
     std::filesystem::path pending_path;
@@ -108,6 +115,13 @@ class Dialog {
         const auto self = reinterpret_cast<Dialog *>(data);
         if (message == WM_DRAWITEM && reinterpret_cast<DRAWITEMSTRUCT *>(lparam)->CtlID == cmb1)
             return draw_combo(*reinterpret_cast<DRAWITEMSTRUCT *>(lparam));
+        // Explorer rewrites the displayed name before sending our hook CDN_TYPECHANGE.
+        if (message == WM_COMMAND && LOWORD(wparam) == cmb1 &&
+            (HIWORD(wparam) == CBN_SELCHANGE || HIWORD(wparam) == CBN_SELENDOK)) {
+            const auto index = SendMessageW(reinterpret_cast<HWND>(lparam), CB_GETCURSEL, 0, 0);
+            if (index >= 0 && static_cast<size_t>(index) < self->panes.size())
+                self->update_default_extension(static_cast<SaveFormat>(index));
+        }
         const auto result = DefSubclassProc(parent, message, wparam, lparam);
         if (message == WM_GETMINMAXINFO && self->minimum_width)
             reinterpret_cast<MINMAXINFO *>(lparam)->ptMinTrackSize.x =
@@ -134,8 +148,8 @@ class Dialog {
     }
     static LRESULT CALLBACK panel_proc(HWND panel, UINT message, WPARAM wparam, LPARAM lparam, UINT_PTR,
                                        DWORD_PTR data) {
-        if (message == WM_COMMAND || message == WM_NOTIFY || message == WM_DRAWITEM ||
-            message == WM_MEASUREITEM)
+        if (message == WM_COMMAND || message == WM_HSCROLL || message == WM_NOTIFY ||
+            message == WM_DRAWITEM || message == WM_MEASUREITEM)
             return SendMessageW(reinterpret_cast<HWND>(data), message, wparam, lparam);
         return DefSubclassProc(panel, message, wparam, lparam);
     }
@@ -248,6 +262,167 @@ class Dialog {
             return previous;
         }
     }
+    AvifSaveOptions avif_options() const {
+        auto value = initial.avif;
+        value.lossless = checked(id::AvifLossless);
+        value.quality =
+            optional_number(id::AvifQuality, value.quality, 100, L"AVIF画質", false, !value.lossless);
+        value.level = number(id::AvifLevel, 10, L"AVIF圧縮レベル");
+        value.auto_threads = checked(id::AvifAuto);
+        value.threads = static_cast<unsigned>(SendMessageW(widget(id::AvifCpu), TBM_GETPOS, 0, 0));
+        value.skip_patterns = checked(id::AvifSkip);
+        value.preserve_alpha = checked(id::AvifAlpha);
+        return value;
+    }
+    HWND slider(HWND panel, DWORD control, int x, int y, int width, unsigned low, unsigned high,
+                unsigned value) {
+        const HWND track =
+            add(panel, control, TRACKBAR_CLASSW, L"", TBS_HORZ | TBS_NOTICKS | WS_TABSTOP, x, y, width, 14);
+        SendMessageW(track, TBM_SETRANGE, TRUE, MAKELPARAM(low, high));
+        SendMessageW(track, TBM_SETPOS, TRUE, value);
+        return track;
+    }
+    void create_avif() {
+        const HWND panel = panes[5] = pane(id::Avif, L"AVIF 保存設定（静止画）");
+        const auto &s = initial.avif;
+        label(panel, L"保存方式", 10);
+        const HWND lossy = add(panel, id::AvifLossy, L"Button", L"非可逆",
+                               WS_GROUP | BS_AUTORADIOBUTTON | WS_TABSTOP, 78, 10, 60, 13);
+        const HWND lossless =
+            add(panel, id::AvifLossless, L"Button", L"可逆", BS_AUTORADIOBUTTON, 145, 10, 55, 13);
+        SendMessageW(s.lossless ? lossless : lossy, BM_SETCHECK, BST_CHECKED, 0);
+        add(panel, id::AvifQualityLabel, L"Static", L"画質", SS_LEFT | WS_GROUP, 10, 29, 66, 13);
+        slider(panel, id::AvifQualitySlider, 77, 27, 104, 0, 100, s.quality);
+        add(panel, id::AvifQuality, L"Edit", std::to_wstring(s.quality).c_str(), ES_NUMBER | WS_TABSTOP, 185,
+            27, 46, 14);
+        label(panel, L"圧縮レベル", 45);
+        slider(panel, id::AvifLevelSlider, 77, 44, 104, 0, 10, s.level);
+        add(panel, id::AvifLevel, L"Edit", std::to_wstring(s.level).c_str(), ES_NUMBER | WS_TABSTOP, 185, 44,
+            46, 14);
+        add(panel, 0, L"Static", L"高速", SS_LEFT, 80, 57, 46, 11);
+        add(panel, 0, L"Static", L"高圧縮", SS_RIGHT, 130, 57, 47, 11);
+        label(panel, L"CPUの割り当て", 70);
+        slider(panel, id::AvifCpu, 77, 69, 73, 1, std::min(64u, avif_available_threads()),
+               avif_thread_count(s));
+        add(panel, id::AvifCpuValue, L"Static", L"", SS_CENTER, 150, 71, 46, 12);
+        const auto automatic =
+            add(panel, id::AvifAuto, L"Button", L"自動", BS_AUTOCHECKBOX | WS_TABSTOP, 198, 69, 39, 14);
+        SendMessageW(automatic, BM_SETCHECK, s.auto_threads ? BST_CHECKED : BST_UNCHECKED, 0);
+        checkbox(panel, id::AvifSkip, L"同じ模様の探索を省く", s.skip_patterns, 87, 123);
+        const auto alpha = add(panel, id::AvifAlpha, L"Button", L"透明度を維持する",
+                               BS_AUTOCHECKBOX | WS_TABSTOP, 138, 87, 99, 13);
+        SendMessageW(alpha, BM_SETCHECK, s.preserve_alpha ? BST_CHECKED : BST_UNCHECKED, 0);
+        const auto size = add(panel, id::AvifSize, L"Static", L"",
+                              SS_NOTIFY | SS_CENTERIMAGE | SS_CENTER | WS_BORDER, 8, 104, 226, 16);
+        size_tip = CreateWindowExW(
+            WS_EX_TOPMOST, TOOLTIPS_CLASSW, nullptr, WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX, CW_USEDEFAULT,
+            CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, window, nullptr, GetModuleHandleW(nullptr), nullptr);
+        if (size_tip) {
+            TOOLINFOW tool{sizeof(tool)};
+            tool.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
+            tool.hwnd = panel;
+            tool.uId = reinterpret_cast<UINT_PTR>(size);
+            tool.lpszText = LPSTR_TEXTCALLBACKW;
+            SendMessageW(size_tip, TTM_ADDTOOLW, 0, reinterpret_cast<LPARAM>(&tool));
+        }
+    }
+    static std::wstring display_size(uint64_t bytes) {
+        if (bytes < 1024)
+            return std::to_wstring(bytes) + L" B";
+        std::wostringstream out;
+        const bool mib = bytes >= 1024 * 1024;
+        out << std::fixed << std::setprecision(2) << double(bytes) / (mib ? 1048576 : 1024)
+            << (mib ? L" MiB" : L" KiB");
+        return out.str();
+    }
+    void publish_size(uint64_t bytes) {
+        const auto before = preview->original_bytes();
+        auto text = L"保存後の容量　" + display_size(bytes);
+        exact_size = std::to_wstring(bytes) + L" B";
+        if (before) {
+            std::wostringstream out;
+            out << L"保存後の容量　" << display_size(before) << L" → " << display_size(bytes);
+            if (bytes != before)
+                out << L"（" << std::fixed << std::setprecision(1)
+                    << std::abs(100.0 * (double(bytes) - before) / before)
+                    << (bytes < before ? L"%減）" : L"%増）");
+            text = out.str();
+            exact_size = std::to_wstring(before) + L" B → " + exact_size;
+        }
+        SetWindowTextW(widget(id::AvifSize), text.c_str());
+    }
+    void refresh_avif() {
+        if (!controls_ready || !preview)
+            return;
+        const bool visible = current == SaveFormat::Avif;
+        const bool lossy = !checked(id::AvifLossless);
+        for (const auto control :
+             {id::AvifQualityLabel, id::AvifQualitySlider, id::AvifQuality, id::AvifSkip})
+            ShowWindow(widget(control), lossy ? SW_SHOW : SW_HIDE);
+        const auto threads = static_cast<unsigned>(SendMessageW(widget(id::AvifCpu), TBM_GETPOS, 0, 0));
+        const auto label = std::to_wstring(threads) + L" / " + std::to_wstring(avif_available_threads());
+        SetWindowTextW(widget(id::AvifCpuValue), label.c_str());
+        std::optional<AvifSaveOptions> next;
+        if (visible) {
+            try {
+                next = avif_options();
+            } catch (const Validation &) {
+            }
+        }
+        if (requested == next && next)
+            return;
+        KillTimer(window, debounce);
+        KillTimer(window, poll);
+        requested = next;
+        exact_size.clear();
+        preview->discard();
+        if (visible) {
+            SetWindowTextW(widget(id::AvifSize),
+                           next ? L"保存後の容量　計算中" : L"保存後の容量　数値を入力してください");
+            if (next && !dragging)
+                SetTimer(window, debounce, 220, nullptr);
+        }
+    }
+    void avif_timer(UINT_PTR timer) {
+        if (!requested || !preview)
+            return;
+        try {
+            if (timer == debounce) {
+                KillTimer(window, debounce);
+                preview->request(*requested);
+                SetTimer(window, poll, 100, nullptr);
+            } else if (auto size = preview->ready_size()) {
+                KillTimer(window, poll);
+                publish_size(*size);
+            }
+        } catch (const std::exception &) {
+            KillTimer(window, poll);
+            preview->discard();
+            SetWindowTextW(widget(id::AvifSize), L"保存後の容量　計算できませんでした");
+        }
+    }
+    void avif_scroll(HWND control, unsigned code) {
+        const auto which = GetDlgCtrlID(control);
+        if (which != id::AvifQualitySlider && which != id::AvifLevelSlider && which != id::AvifCpu)
+            return;
+        dragging = code == TB_THUMBTRACK;
+        const auto pos = SendMessageW(control, TBM_GETPOS, 0, 0);
+        if (which == id::AvifCpu)
+            SendMessageW(widget(id::AvifAuto), BM_SETCHECK, BST_UNCHECKED, 0);
+        else {
+            syncing = true;
+            SetWindowTextW(widget(which == id::AvifQualitySlider ? id::AvifQuality : id::AvifLevel),
+                           std::to_wstring(pos).c_str());
+            syncing = false;
+        }
+        refresh_avif();
+        if (!dragging && requested && (code == TB_THUMBPOSITION || code == TB_ENDTRACK))
+            SetTimer(window, debounce, 220, nullptr);
+    }
+    void update_default_extension(SaveFormat format) {
+        file.lpstrDefExt = default_save_extension(format, checked(id::Uppercase));
+        SendMessageW(parent, CDM_SETDEFEXT, 0, reinterpret_cast<LPARAM>(file.lpstrDefExt));
+    }
     void refresh() {
         if (file.nFilterIndex < 1 || file.nFilterIndex > panes.size())
             throw std::runtime_error("Invalid image save format");
@@ -267,12 +442,8 @@ class Dialog {
                                               selected(id::BmpBits) != 5));
         EnableWindow(widget(id::WebpQuality), !checked(id::WebpLossless));
         EnableWindow(widget(id::WebpMatte), !checked(id::WebpAlpha));
-        static constexpr const wchar_t *lower[]{L"png", L"jpg", L"bmp", L"gif", L"webp"};
-        static constexpr const wchar_t *upper[]{L"PNG", L"JPG", L"BMP", L"GIF", L"WEBP"};
-        extension = (checked(id::Uppercase) ? upper : lower)[static_cast<unsigned>(current)];
-        file.lpstrDefExt = extension.c_str();
-        if (parent)
-            SendMessageW(parent, CDM_SETDEFEXT, 0, reinterpret_cast<LPARAM>(extension.c_str()));
+        update_default_extension(current);
+        refresh_avif();
     }
     SaveOptions values() const {
         auto result = initial;
@@ -331,6 +502,7 @@ class Dialog {
             value.matte = number(id::GifMatte, 0xffffff, L"背景色", true);
             result.gif = value;
         });
+        read_pane(SaveFormat::Avif, [&] { result.avif = avif_options(); });
         read_pane(SaveFormat::Webp, [&] {
             auto value = initial.webp;
             value.lossless = checked(id::WebpLossless);
@@ -387,6 +559,7 @@ class Dialog {
               static_cast<unsigned>(initial.gif.transparency), 54);
         edit(panes[3], id::GifIndex, L"透過色番号", std::to_wstring(initial.gif.transparent_index), 75);
         edit(panes[3], id::GifMatte, L"背景色 RGB", hex_color(initial.gif.matte), 96);
+        create_avif();
         panes[4] = pane(id::Webp, L"WebP 保存設定（現在のコマ）");
         checkbox(panes[4], id::WebpLossless, L"可逆圧縮（画素を完全に保持）", initial.webp.lossless, 14);
         edit(panes[4], id::WebpQuality, L"画質 (0～100)", std::to_wstring(initial.webp.quality), 33);
@@ -394,6 +567,7 @@ class Dialog {
         checkbox(panes[4], id::WebpAlpha, L"アルファ（透過）を維持", initial.webp.preserve_alpha, 73);
         edit(panes[4], id::WebpMatte, L"背景色 RGB", hex_color(initial.webp.matte), 95);
         add(window, id::Error, L"Static", L"", SS_LEFT | SS_NOPREFIX, 7, 130, 410, 26);
+        controls_ready = true;
         refresh();
     }
     std::wstring dialog_text(UINT message) const {
@@ -415,7 +589,7 @@ class Dialog {
             try {
                 actual = save_format(target);
             } catch (const std::invalid_argument &) {
-                throw Validation{L"拡張子はPNG、JPEG、BMP、GIF、WebPを指定してください。"};
+                throw Validation{L"拡張子はPNG、JPEG、BMP、GIF、WebP、AVIFを指定してください。"};
             }
             if (actual != current) {
                 pending_format = actual;
@@ -429,6 +603,8 @@ class Dialog {
                 target.replace_extension();
                 target = save_target(target, proposed);
             }
+            if (actual == SaveFormat::Avif && preview)
+                preview->request(proposed.avif);
             proposed.last_format = actual;
             accepted = proposed;
             path = std::move(target);
@@ -449,6 +625,32 @@ class Dialog {
         if (!self)
             return 0;
         try {
+            if (message == WM_TIMER && (wparam == debounce || wparam == poll)) {
+                self->avif_timer(wparam);
+                return 1;
+            }
+            if (message == WM_HSCROLL && self->controls_ready) {
+                self->avif_scroll(reinterpret_cast<HWND>(lparam), LOWORD(wparam));
+                return 1;
+            }
+            if (message == WM_COMMAND && self->controls_ready) {
+                const auto which = LOWORD(wparam);
+                if (which == id::AvifAuto && HIWORD(wparam) == BN_CLICKED && self->checked(id::AvifAuto))
+                    SendMessageW(self->widget(id::AvifCpu), TBM_SETPOS, TRUE,
+                                 avif_thread_count(AvifSaveOptions{}));
+                if (HIWORD(wparam) == EN_CHANGE && !self->syncing &&
+                    (which == id::AvifQuality || which == id::AvifLevel)) {
+                    try {
+                        const bool quality = which == id::AvifQuality;
+                        const auto number = self->number(which, quality ? 100 : 10,
+                                                         quality ? L"AVIF画質" : L"AVIF圧縮レベル");
+                        SendMessageW(self->widget(quality ? id::AvifQualitySlider : id::AvifLevelSlider),
+                                     TBM_SETPOS, TRUE, number);
+                    } catch (const Validation &) {
+                    }
+                    self->refresh_avif();
+                }
+            }
             if (message == apply_format) {
                 self->apply_pending_format();
                 return 1;
@@ -466,6 +668,10 @@ class Dialog {
                 self->create();
             else if (message == WM_NOTIFY) {
                 const auto notice = reinterpret_cast<OFNOTIFYW *>(lparam);
+                if (notice->hdr.code == TTN_GETDISPINFOW && notice->hdr.hwndFrom == self->size_tip) {
+                    reinterpret_cast<NMTTDISPINFOW *>(lparam)->lpszText = self->exact_size.data();
+                    return TRUE;
+                }
                 if (notice->hdr.code == CDN_INITDONE) {
                     ShowWindow(GetDlgItem(window, 30500), SW_HIDE);
                     self->fit_width();
@@ -496,7 +702,8 @@ class Dialog {
     std::string failure;
     SaveOptions accepted;
     std::filesystem::path path;
-    explicit Dialog(const SaveOptions &value) : initial(value), current(value.last_format), accepted(value) {}
+    Dialog(const SaveOptions &value, AvifSavePreview *source)
+        : initial(value), current(value.last_format), preview(source), accepted(value) {}
     bool show(HWND owner, const std::filesystem::path &folder, const std::wstring &suggested) {
         if (suggested.size() >= filename.size())
             throw std::invalid_argument("Suggested filename too long");
@@ -542,9 +749,7 @@ class Dialog {
         GlobalUnlock(memory);
         const auto initial_folder = folder.wstring();
         static constexpr const wchar_t filter[] =
-            L"PNG（透明度維持）\0*.png\0JPEG\0*.jpg;*.jpeg\0BMP\0*.bmp\0GIF（静止画）\0*.gif\0WebP（静止画）\0*.webp\0\0";
-        static constexpr const wchar_t *extensions[]{L"png", L"jpg", L"bmp", L"gif", L"webp"};
-        extension = extensions[static_cast<unsigned>(current)];
+            L"PNG（透明度維持）\0*.png\0JPEG\0*.jpg;*.jpeg\0BMP\0*.bmp\0GIF（静止画）\0*.gif\0WebP（静止画）\0*.webp\0AVIF（静止画）\0*.avif\0\0";
         file = {sizeof(file)};
         file.hwndOwner = owner;
         file.hInstance = reinterpret_cast<HINSTANCE>(memory);
@@ -554,7 +759,7 @@ class Dialog {
         file.nMaxFile = static_cast<DWORD>(filename.size());
         file.lpstrInitialDir = initial_folder.empty() ? nullptr : initial_folder.c_str();
         file.lpstrTitle = L"画像を保存";
-        file.lpstrDefExt = extension.c_str();
+        file.lpstrDefExt = default_save_extension(current, initial.uppercase_extension);
         file.Flags = OFN_EXPLORER | OFN_ENABLEHOOK | OFN_ENABLETEMPLATEHANDLE | OFN_ENABLESIZING |
                      OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOREADONLYRETURN;
         file.lCustData = reinterpret_cast<LPARAM>(this);
@@ -572,8 +777,9 @@ class Dialog {
 };
 } // namespace
 std::filesystem::path choose_save_file(HWND owner, const std::filesystem::path &folder,
-                                       const std::wstring &suggested, SaveOptions &options) {
-    Dialog dialog(options);
+                                       const std::wstring &suggested, SaveOptions &options,
+                                       AvifSavePreview *preview) {
+    Dialog dialog(options, preview);
     if (!dialog.show(owner, folder, suggested))
         return {};
     options = dialog.accepted;

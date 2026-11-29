@@ -50,7 +50,7 @@
         command(Undo);CHECK(app.image->frames[0].pixels==original&&app.modified);
         Settings persisted;persisted.load(app.config);CHECK(persisted.saving.last_format==SaveFormat::Webp&&persisted.saving.webp.lossless);
         const auto format=app.editor_chrome.control(editor_id::Format);
-        CHECK(SendMessageW(format,CB_GETCOUNT,0,0)==5);SendMessageW(format,CB_SETCURSEL,4,0);
+        CHECK(SendMessageW(format,CB_GETCOUNT,0,0)==static_cast<int>(SaveFormat::Avif)+1);SendMessageW(format,CB_SETCURSEL,4,0);
         CHECK(app.editor_chrome.export_format()==SaveFormat::Webp);
     }
     void webp_save_animation_frame_keeps_original_movie_and_undo() {

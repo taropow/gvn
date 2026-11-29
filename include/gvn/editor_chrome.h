@@ -3,12 +3,17 @@
 #include "saving.h"
 #include <windows.h>
 #include <map>
+#include <cmath>
 namespace gvn {
 namespace editor_id {
 enum : int { Color=7000, Width, Opacity, Font, TextSize, Text, X, Y, W, H, Angle, Scale, Anchor,
     Apply, Cancel, Name, Format, Drag, Hint, Error, TextUpdate,
     Outline, OutlineColor, OutlineWidth, Shadow, ShadowColor, ShadowOffset, ShadowBlur, ShadowOpacity, Details,
-    TempPath, Last };
+    TempPath,
+    CropZoom, CropZoomPercent, CropZoom0, CropZoom1, CropZoom2, CropZoom3, CropZoom4, CropZoom5, CropZoom6, CropZoom7, CropZoom8,
+    CropTop, CropLeft, CropRight, CropBottom,
+    CropTopMinus, CropTopPlus, CropLeftMinus, CropLeftPlus, CropRightMinus, CropRightPlus, CropBottomMinus, CropBottomPlus, CropDecimal, Last };
+constexpr int CropWheelChange=0x7f01;
 }
 enum class EditorPanel { None, Pen, Text, Crop, Transform };
 class EditorChrome {
@@ -19,6 +24,7 @@ class EditorChrome {
     HICON drag_icon{}, temp_path_icon{};
     bool details_open{};
     bool filling{},drag_pending{},drag_hot{};POINT drag_start{};
+    int wheel_remainder{},wheel_target{};
     std::map<int,HWND> controls;
     std::map<int,HWND> labels;
     std::map<HWND,RECT> placements;
@@ -28,6 +34,7 @@ class EditorChrome {
     Pixel outline_color{255,255,255,255},shadow_color{0,0,0,255};
     static LRESULT CALLBACK procedure(HWND,UINT,WPARAM,LPARAM);
     static LRESULT CALLBACK drag_procedure(HWND,UINT,WPARAM,LPARAM,UINT_PTR,DWORD_PTR);
+    static LRESULT CALLBACK wheel_procedure(HWND,UINT,WPARAM,LPARAM,UINT_PTR,DWORD_PTR);
     void create(HWND,bool editing=true);
     void put(int,const std::wstring &);
     void position(HWND,int,int,int,int);
@@ -51,6 +58,15 @@ class EditorChrome {
     AnnotationEffects effects() const;
     Image text_image(const EditMemory &) const;
     void bounds(const FloatingBox &,double scale=1);
+    void crop_bounds(const FloatingBox &,unsigned image_width,unsigned image_height);
+    void crop_zoom(double percent);
+    double crop_zoom() const {return number(editor_id::CropZoom,100,5000);}
+    bool crop_decimal() const {return SendMessageW(control(editor_id::CropDecimal),BM_GETCHECK,0,0)==BST_CHECKED;}
+    int crop_anchor() const {return int(SendMessageW(control(editor_id::Anchor),CB_GETCURSEL,0,0));}
+    double crop_value(double n) const {const double factor=crop_decimal()?100.:1.;return std::round(n*factor)/factor;}
+    double crop_edge(int id) const {return number(id,-1e7,1e7);}
+    bool wheel(WPARAM,LPARAM);
+    bool wheel_control(int id,int delta);
     FloatingBox edited_bounds(const FloatingBox &) const;
     double output_scale() const {return number(editor_id::Scale,1,10000)/100.;}
     static std::wstring timestamp_name(const SYSTEMTIME &);

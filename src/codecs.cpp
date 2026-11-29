@@ -1,9 +1,12 @@
 #include "gvn/codecs.h"
 #include "gvn/saving.h"
+#include "gvn/svg.h"
 #include "loading.h"
+#include "avif_codec.h"
 #include "indexed_loading.h"
 #include "saving_file.h"
 #include "image_metadata.h"
+#include "exif_orientation.h"
 #include "image_resolution.h"
 #include <windows.h>
 #include <wincodec.h>
@@ -112,11 +115,13 @@ std::vector<uint8_t> read_file(const std::filesystem::path &path, size_t source_
     check_cancelled(cancel);
     return bytes;
 }
-Image decode(std::span<const uint8_t> bytes, const std::wstring &, size_t limit,
+Image decode(std::span<const uint8_t> bytes, const std::wstring &hint, size_t limit,
              const LoadingOptions &options,const CancelCheck &cancel) {
     check_cancelled(cancel);
     if (bytes.empty() || bytes.size() > 512ull * 1024 * 1024)
         throw std::runtime_error("Invalid source size");
+    if (is_avif(bytes) || (hint.size() >= 5 && _wcsicmp(hint.c_str() + hint.size() - 5, L".avif") == 0))
+        return decode_avif(bytes, limit, cancel);
     if (is_webp(bytes))
         return decode_webp(bytes, limit, options, cancel);
     if (bytes.size() >= 4 && std::memcmp(bytes.data(), "8BPS", 4) == 0)
@@ -132,6 +137,8 @@ Image decode(std::span<const uint8_t> bytes, const std::wstring &, size_t limit,
     }
     if (is_apng(bytes))
         return decode_animation(bytes, limit, options,cancel);
+    if (hint.size() >= 4 && _wcsicmp(hint.c_str() + hint.size() - 4, L".svg") == 0)
+        return decode_svg(bytes, limit, cancel);
     check_cancelled(cancel);
     ComScope com;
     auto wic = factory();
@@ -158,45 +165,22 @@ Image decode(std::span<const uint8_t> bytes, const std::wstring &, size_t limit,
     }
     ComPtr<IWICBitmapFrameDecode> source;
     check(decoder->GetFrame(0, &source), "Image has no frame");
-    ComPtr<IWICBitmapSource> input = source;
     UINT width{}, height{};
     check(source->GetSize(&width, &height), "Invalid image dimensions");
     checked_pixels(width, height, 1, limit);
     ComPtr<IWICMetadataQueryReader> metadata;
     source->GetMetadataQueryReader(&metadata);
-    bool swapped_axes{};
-    if (options.exif_orientation && format == GUID_ContainerFormatJpeg && metadata) {
-        PROPVARIANT value;
-        PropVariantInit(&value);
-        if (SUCCEEDED(metadata->GetMetadataByName(L"/app1/ifd/{ushort=274}", &value)) && value.vt == VT_UI2) {
-            static const WICBitmapTransformOptions transforms[] = {
-                WICBitmapTransformRotate0,
-                WICBitmapTransformRotate0,
-                WICBitmapTransformFlipHorizontal,
-                WICBitmapTransformRotate180,
-                WICBitmapTransformFlipVertical,
-                static_cast<WICBitmapTransformOptions>(WICBitmapTransformRotate270 |
-                                                       WICBitmapTransformFlipHorizontal),
-                WICBitmapTransformRotate90,
-                static_cast<WICBitmapTransformOptions>(WICBitmapTransformRotate90 |
-                                                       WICBitmapTransformFlipHorizontal),
-                WICBitmapTransformRotate270};
-            if (value.uiVal > 1 && value.uiVal < 9) {
-                ComPtr<IWICBitmapFlipRotator> rotate;
-                check(wic->CreateBitmapFlipRotator(&rotate), "Rotation unavailable");
-                check(rotate->Initialize(source.Get(), transforms[value.uiVal]), "EXIF rotation failed");
-                input = rotate;
-                swapped_axes=value.uiVal>=5;
-                input->GetSize(&width, &height);
-            }
-        }
-        PropVariantClear(&value);
+    unsigned orientation = 1;
+    if (options.exif_orientation && format == GUID_ContainerFormatJpeg) {
+        const auto tag = metadata_number(metadata.Get(), L"/app1/ifd/{ushort=274}", 1);
+        if (tag >= 2 && tag <= 8)
+            orientation = tag;
     }
     check_cancelled(cancel);
     Image image;
     image.metadata.source_animation = gif_animation;
-    image.width = width;
-    image.height = height;
+    image.width = orientation >= 5 ? height : width;
+    image.height = orientation >= 5 ? width : height;
     image.frames.resize(1);
     image.frames[0].pixels.resize(checked_pixels(width, height, 1, limit));
     bool indexed_canvas = true;
@@ -208,17 +192,34 @@ Image decode(std::span<const uint8_t> bytes, const std::wstring &, size_t limit,
                          !metadata_number(metadata.Get(), L"/imgdesc/Left") &&
                          !metadata_number(metadata.Get(), L"/imgdesc/Top");
     }
-    if (input.Get() == source.Get())
+    if (orientation == 1)
         image.frames[0].indexed = read_indexed(wic.Get(), source.Get(), width, height, limit, !indexed_canvas);
     if (const auto &indexed = image.frames[0].indexed) {
         expand_indexed(*indexed, image.frames[0].pixels);
     } else {
         ComPtr<IWICFormatConverter> converter;
         check(wic->CreateFormatConverter(&converter), "Converter unavailable");
-        check(converter->Initialize(input.Get(), GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone,
+        check(converter->Initialize(source.Get(), GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone,
                                     nullptr, 0, WICBitmapPaletteTypeCustom),
               "Cannot convert image to RGBA");
-        if(cancel){
+        if (orientation != 1) {
+            // A flip rotator over a compressed JPEG can seek back through the decoder
+            // for every output row. Read in file order and rotate the decoded pixels.
+            constexpr UINT max_strip_bytes = 1024 * 1024;
+            const UINT stride = width * sizeof(Pixel);
+            const UINT strip_rows = std::min(height, max_strip_bytes / stride);
+            std::vector<Pixel> strip(size_t(width) * strip_rows);
+            for (UINT y = 0; y < height; y += strip_rows) {
+                check_cancelled(cancel);
+                const UINT rows = std::min(strip_rows, height - y);
+                const WICRect region{0, static_cast<INT>(y), static_cast<INT>(width), static_cast<INT>(rows)};
+                check(converter->CopyPixels(&region, stride, rows * stride, reinterpret_cast<BYTE *>(strip.data())),
+                      "Image pixel decode failed");
+                for (UINT row = 0; row < rows; ++row)
+                    copy_exif_row(strip.data() + size_t(row) * width, image.frames[0].pixels.data(),
+                                  width, height, y + row, orientation);
+            }
+        } else if(cancel){
             for(UINT y=0;y<height;y+=256){
                 check_cancelled(cancel);const UINT rows=std::min(256u,height-y);
                 const WICRect region{0,static_cast<INT>(y),static_cast<INT>(width),static_cast<INT>(rows)};
@@ -317,7 +318,8 @@ Image decode(std::span<const uint8_t> bytes, const std::wstring &, size_t limit,
             }
         }
     }
-    if(swapped_axes)std::swap(image.metadata.dpi_x,image.metadata.dpi_y);
+    if (orientation >= 5)
+        std::swap(image.metadata.dpi_x, image.metadata.dpi_y);
     if(format==GUID_ContainerFormatBmp&&options.bitfield_to24)normalize_bmp_bitfields(image,bytes);
     finish_loading(image, options, background);
     if (format == GUID_ContainerFormatBmp && !options.bitfield_to24 &&
@@ -349,6 +351,10 @@ std::vector<uint8_t> encode(const Image &image, size_t frame, const std::wstring
     auto extension = ext;
     for (auto &c : extension)
         c = static_cast<wchar_t>(std::towlower(c));
+    if (extension == L".avif") {
+        if (!(quality >= 0 && quality <= 1)) throw std::invalid_argument("AVIF quality must be between 0 and 1");
+        return encode_avif(image, frame, AvifSaveOptions{static_cast<unsigned>(quality * 100 + 0.5f)}, &resolution);
+    }
     const GUID container = extension == L".png"                            ? GUID_ContainerFormatPng
                            : extension == L".jpg" || extension == L".jpeg" ? GUID_ContainerFormatJpeg
                            : extension == L".bmp"                          ? GUID_ContainerFormatBmp

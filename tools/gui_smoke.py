@@ -36,6 +36,14 @@ with tempfile.TemporaryDirectory(prefix='GVN-gui-test-') as temporary:
     assert data['rendered'] and not data['error'] and (data['width'], data['height']) == (512, 384)
     assert counters[3] < album.stat().st_size // 2, counters[3]
     print('PASS ZIP directory and member reads skip unrelated files')
+    svg=Path(temporary)/'関連付け対象.svg'
+    svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="31" height="19"><circle cx="10" cy="10" r="8"/></svg>',encoding='utf-8')
+    report=Path(temporary)/'opened-svg.json'
+    result=subprocess.run([str(exe),'--smoke',str(svg),str(report)],timeout=25)
+    assert result.returncode==0
+    data=json.loads(report.read_text())
+    assert data['rendered'] and not data['error'] and (data['width'],data['height'],data['frames'])==(31,19,1),data
+    print('PASS native SVG open and render')
     report=Path(temporary)/'invalid.json'
     result=subprocess.run([str(exe),'--smoke',str(fixtures/'missing.png'),str(report)],timeout=25)
     assert result.returncode!=0 and json.loads(report.read_text())['error']
@@ -70,3 +78,15 @@ with tempfile.TemporaryDirectory(prefix='GVN-gui-test-') as temporary:
     assert data['conversion_cache_bytes']==data['display_tile_bytes']==0
     assert data['cache_idle'] and data['cache_bytes']==0
     print('PASS empty initial checker rendering and phase timing')
+    # Camera-sized JPEGs exercise the worker's cancellable strip reads during EXIF rotation.
+    from PIL import Image
+    portrait = Path(temporary) / 'portrait.jpg'
+    with Image.effect_noise((5472, 3648), 32) as photo:
+        exif = Image.Exif()
+        exif[274] = 8
+        photo.save(portrait, exif=exif)
+    report = Path(temporary) / 'portrait.json'
+    subprocess.run([str(exe), '--smoke', str(portrait), str(report)], check=True, timeout=15)
+    data = json.loads(report.read_text())
+    assert data['rendered'] and not data['error'] and (data['width'], data['height']) == (3648, 5472), data
+    print('PASS camera-sized JPEG with EXIF rotation')

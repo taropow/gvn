@@ -92,6 +92,8 @@ struct Settings {
     std::wstring last_save_folder;
     SaveOptions saving;
     int zoom_step{25}, skip_count{10}, glass_size{8}, initial_fit{};
+    // The crop boundary navigator's display magnification, in percent.
+    int crop_precision_zoom{1600};
     int mask_swap{3};
     int rainbow_size{8};
     bool rainbow_preview{true};

@@ -65,6 +65,8 @@ void apply_view_rotation(Image &image, int mode) {
     image.height = height;
     if (image.indexed_source)
         image.indexed_quarters = (image.indexed_quarters + quarters) % 4;
+    if (image.svg)
+        image.svg_quarters = (image.svg_quarters + quarters) % 4;
     if(quarters%2)std::swap(image.metadata.dpi_x,image.metadata.dpi_y);
 }
 } // namespace gvn

@@ -49,13 +49,22 @@ struct WebpSaveOptions {
     uint32_t matte{0xffffff};
     bool operator==(const WebpSaveOptions &) const = default;
 };
-enum class SaveFormat { Png, Jpeg, Bmp, Gif, Webp };
+struct AvifSaveOptions {
+    unsigned quality{85}, level{3}, threads{1};
+    bool lossless{}, auto_threads{true}, skip_patterns{}, preserve_alpha{true};
+    bool operator==(const AvifSaveOptions &) const = default;
+};
+unsigned avif_available_threads();
+unsigned avif_thread_count(const AvifSaveOptions &options);
+class AvifSavePreview;
+enum class SaveFormat { Png, Jpeg, Bmp, Gif, Webp, Avif };
 struct SaveOptions {
     PngSaveOptions png;
     JpegSaveOptions jpeg;
     BmpSaveOptions bmp;
     GifSaveOptions gif;
     WebpSaveOptions webp;
+    AvifSaveOptions avif;
     SaveFormat last_format{SaveFormat::Png};
     unsigned bmp_bits{}; // 0: matching indexed/retained RGB16 depth, otherwise 24; or 1/4/8/16/24.
     bool dither{true}, keep_times{}, uppercase_extension{};
@@ -63,11 +72,14 @@ struct SaveOptions {
 };
 std::vector<uint8_t> encode_for_save(const Image &image, size_t frame, SaveFormat format,
                                      const SaveOptions &options,const ImageMetadata *metadata=nullptr);
+// Default suffix without a leading dot, as expected by the Windows save dialog.
+const wchar_t *default_save_extension(SaveFormat format, bool uppercase);
 // Only missing extensions are supplied or uppercased; explicit extensions choose the codec.
 std::filesystem::path save_target(std::filesystem::path path, const SaveOptions &options);
 SaveFormat save_format(const std::filesystem::path &path);
 void save_image(const Image &image, size_t frame, const std::filesystem::path &path,
-                const SaveOptions &options, bool overwrite = true,const ImageMetadata *metadata=nullptr);
+                const SaveOptions &options, bool overwrite = true,const ImageMetadata *metadata=nullptr,
+                AvifSavePreview *preview = nullptr);
 // Exact colors keep their first-use order. Larger color sets use the WIC quantizer.
 IndexedRaster index_image(const Image &image, size_t frame, unsigned bits = 8, uint32_t matte = 0xffffff,
                           bool dither = true);

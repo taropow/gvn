@@ -3,6 +3,7 @@
 /dist/
 /app/
 /out/
+/src/svg_renderer/target/
 /.vs/
 *.user
 __pycache__/
