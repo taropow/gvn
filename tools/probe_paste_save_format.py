@@ -61,7 +61,8 @@ def run(executable, directory):
                 child.post(dialog, 0x111, 1)
                 child.wait(lambda: dialog not in child.windows())
             else:
-                child.send(app, 0x111, 125)  # Copy
+                # Confirm GVN published this source to the private clipboard before pasting it.
+                assert child.decoded_center(app, 125) == ((30, 22), (130, 40, 90))
                 child.send(app, 0x111, 225)
                 child.wait(lambda: "クリップボード画像" in native.window_text(app))
                 assert child.send(descendant(app, 7016), 0x147) == 1
@@ -101,5 +102,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="gvn-paste-format-") as tmp:
-        run(args.executable.resolve(), Path(tmp))
+    mutex = native.K.CreateMutexW(None, False, r"Local\GVN.NoninteractiveClipboard")
+    native.check(mutex)
+    try:
+        assert native.K.WaitForSingleObject(mutex, 30000) in (0, 0x80)
+        try:
+            with tempfile.TemporaryDirectory(prefix="gvn-paste-format-") as tmp:
+                run(args.executable.resolve(), Path(tmp))
+        finally:
+            native.K.ReleaseMutex(mutex)
+    finally:
+        native.K.CloseHandle(mutex)

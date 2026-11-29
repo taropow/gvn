@@ -505,6 +505,7 @@ target_link_options(GVN PRIVATE "/MANIFEST:EMBED" "/MANIFESTINPUT:${CMAKE_CURREN
 add_test(NAME native_ui COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gui_smoke.py" "$<TARGET_FILE:GVN>")
 set_tests_properties(native_ui PROPERTIES TIMEOUT 180)
 add_test(NAME paste_save_format_process COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_CURRENT_SOURCE_DIR}/tools/probe_paste_save_format.py" "$<TARGET_FILE:GVN>")
+set_tests_properties(paste_save_format_process PROPERTIES TIMEOUT 90 RESOURCE_LOCK gvn_noninteractive_clipboard)
 add_test(NAME crop_saved_pixels COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_CURRENT_SOURCE_DIR}/tools/probe_crop_save.py" "$<TARGET_FILE:GVN>")
 add_test(NAME save_extension_process COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_CURRENT_SOURCE_DIR}/tools/probe_gvn_save_extensions.py" "$<TARGET_FILE:GVN>")
 set_tests_properties(save_extension_process PROPERTIES TIMEOUT 120)
