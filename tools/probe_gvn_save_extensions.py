@@ -1,4 +1,4 @@
-"""Exercise Save As on an SVG in a normal Windows GVN process with its own desktop and profile."""
+"""Exercise Save As on PNG and SVG inputs in a normal Windows GVN process with its own desktop and profile."""
 import argparse
 import ctypes as c
 from ctypes import wintypes as w
@@ -27,13 +27,13 @@ def name_control(dialog):
     return found[0]
 
 
-def run(executable, folder, png=False):
+def run(executable, folder, extension):
     targets = [('PNG', '.png'), ('JPEG', '.jpg'), ('BMP', '.bmp'), ('GIF', '.gif'), ('WEBP', '.webp'), ('AVIF', '.avif')]
-    source = folder / ('sample.png' if png else 'sample.svg')
-    if png:
-        Image.new('RGB', (32, 20), 'red').save(source)
+    source = folder / ('sample' + extension)
+    if extension == '.svg':
+        source.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20"><rect width="32" height="20" fill="red"/></svg>', encoding='utf-8')
     else:
-        source.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20"><rect width="32" height="20" fill="red"/></svg>')
+        Image.new("RGB", (32, 20), "red").save(source)
     source_hash = native.sha(source)
     native.api(native.U, 'GetDlgCtrlID', c.c_int, [native.P])
     child = native.Child(executable, ['--settings', folder / 'gvn.ini', source], station())
@@ -146,7 +146,7 @@ def run(executable, folder, png=False):
         native.api(native.K, 'GetExitCodeProcess', w.BOOL, [native.P, c.POINTER(w.DWORD)])
         native.check(native.K.GetExitCodeProcess(child.info.process, c.byref(exit_code)))
         assert exit_code.value == 0
-        print('extensionless, uppercase, reopen, cancel and source bytes verified', flush=True)
+        print(f'extensionless, uppercase, reopen, cancel and {extension} source verified', flush=True)
     except Exception:
         print('files:', [entry.name for entry in folder.iterdir()], flush=True)
         raise
@@ -157,7 +157,7 @@ def run(executable, folder, png=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('executable', type=Path)
-    parser.add_argument('--png', action='store_true', help='start from a raster PNG instead of SVG')
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix='gvn-save-as-') as work:
-        run(args.executable.resolve(), Path(work), args.png)
+    for extension in ('.png', '.svg'):
+        with tempfile.TemporaryDirectory(prefix='gvn-save-as-') as work:
+            run(args.executable.resolve(), Path(work), extension)
