@@ -92,8 +92,16 @@ def run(executable, folder, extension):
             expected = folder / ('出力.v2' + suffix)
             assert Path(read(edit)) == expected, (kind, read(edit))
             child.post(native.U.GetDlgItem(dialog, 1), 0xf5)  # Save
-            child.wait(lambda: expected.exists())
             child.wait(lambda: dialog not in child.windows())
+
+            def published():
+                # The common dialog briefly probes writability with an empty file.
+                try:
+                    return expected.stat().st_size > 0
+                except FileNotFoundError:
+                    return False
+
+            child.wait(published)
             with Image.open(expected) as result:
                 result.load()
                 assert (result.format, result.size) == (kind, (32, 20))
