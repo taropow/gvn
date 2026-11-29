@@ -46,6 +46,29 @@
         command(NewPaste);
         CHECK(app.image->path.empty() && !app.clipboard_replacement);
     }
+    void clipboard_replace_avif_confirms_before_writing_lossless_pixels() {
+        const auto png = copy(L"alpha.png", L"original.png");
+        const auto avif = png.parent_path() / L"original.avif";
+        app.settings.saving.avif.lossless = true;
+        app.settings.saving.avif.preserve_alpha = true;
+        app.settings.paste_mode = PasteReplaceImage;
+        save_image(load_image(png), 0, avif, app.settings.saving, false);
+        const auto before = read_file(avif);
+        open(avif);
+        const auto pasted = selection_fixture(7, 5);
+        copy_image(app.hwnd, pasted, 0);
+        command(Paste);
+        CHECK(app.modified && same_path(app.image->path, avif));
+        answers.push_back(IDNO);
+        command(Save);
+        CHECK(answers.empty() && app.modified && read_file(avif) == before);
+        answers.push_back(IDYES);
+        command(Save);
+        const auto result = load_image(avif);
+        CHECK(answers.empty() && !app.modified && same_path(app.image->path, avif));
+        CHECK(result.format == L"AVIF" && result.width == 7 && result.height == 5);
+        CHECK(result.frames[0].pixels == pasted.frames[0].pixels);
+    }
     void clipboard_replace_protects_source_formats_and_warns_for_jpeg() {
         app.settings.paste_mode = PasteReplaceImage;
         app.settings.save_dialog = false;
