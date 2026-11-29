@@ -3233,7 +3233,7 @@ struct AppAudit {
         options.prefetch_enabled = false;
         app.apply_settings(options);
         const auto source =
-            copy(L"../../docs/verification/gif-reference-0.45/loops/assets/loops-1.gif", L"gif/source.gif");
+            copy(L"animation-policy/loops-1.gif", L"gif/source.gif");
         const auto bytes = read_file(source);
         open(source);
         for (int style = 0; style < 5; ++style) {
@@ -3279,7 +3279,7 @@ struct AppAudit {
         value.prefetch_enabled = false;
         app.apply_settings(value);
         const auto path =
-            copy(L"../../docs/verification/gif-reference-0.45/loops/assets/loops-1.gif", L"loop/source.gif");
+            copy(L"animation-policy/loops-1.gif", L"loop/source.gif");
         const auto bytes = read_file(path);
         open(path);
         const auto original = app.image;
@@ -3302,7 +3302,7 @@ struct AppAudit {
         value.animation_autoplay = false;
         value.prefetch_enabled = false;
         app.apply_settings(value);
-        open(fixture(L"../../docs/verification/gif-reference-0.45/loops/assets/loops-1.gif"));
+        open(fixture(L"animation-policy/loops-1.gif"));
         auto original = app.image;
         CHECK(app.player.honor_file_loops && app.image->file_loops == 2);
         value = app.settings;
@@ -3347,7 +3347,7 @@ struct AppAudit {
         value.animation_autoplay = false;
         value.prefetch_enabled = false;
         app.apply_settings(value);
-        open(fixture(L"../../docs/verification/gif-reference-0.45/loops/assets/loops-1.gif"));
+        open(fixture(L"animation-policy/loops-1.gif"));
         command(Play);
         app.last_tick = std::chrono::steady_clock::now() - std::chrono::hours(1);
         app.message(WM_TIMER, 1, 0);
@@ -3359,7 +3359,7 @@ struct AppAudit {
         value.animation_autoplay = false;
         value.prefetch_enabled = false;
         app.apply_settings(value);
-        open(fixture(L"../../docs/verification/gif-reference-0.45/loops/assets/loops-1.gif"));
+        open(fixture(L"animation-policy/loops-1.gif"));
         const auto tick = [&] {
             app.last_tick = std::chrono::steady_clock::now() -
                             std::chrono::milliseconds(app.player.durations.at(app.player.frame));
