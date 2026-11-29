@@ -213,6 +213,8 @@ TEST(native_dialog_controls_stage_changes_and_apply_in_an_isolated_hive) {
         const auto all = find_text(dialog, L"すべて選択");
         CHECK(png && zip && all);
         const auto svg = find_text(dialog, L".svg");
+        const auto avif = find_text(dialog, L".avif");
+        CHECK(avif && IsWindowEnabled(avif) && SendMessageW(avif, BM_GETCHECK, 0, 0) == BST_UNCHECKED);
         CHECK(svg && IsWindowEnabled(svg));
         CHECK(SendMessageW(svg, BM_GETCHECK, 0, 0) == BST_UNCHECKED);
         for (const auto &entry : registry.read()) {
