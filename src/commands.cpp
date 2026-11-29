@@ -142,7 +142,7 @@ const std::vector<CommandInfo> &command_catalog() {
             {NewWindowFile, L"もう1つ起動して元ファイルを開く"},
             {NewWindowSend, L"もう1つ起動して画像を送る"},
             {NewWindowPaste, L"もう1つ起動して貼り付け"},
-            {Association, L"既定のアプリを設定…"},
+            {Association, L"ファイルの一括関連付け…"},
             {Background, L"背景色…"},
             {ConfigureDestinations, L"登録先を設定…"},
             {Grid, L"矩形選択の単位：カスタム…"},

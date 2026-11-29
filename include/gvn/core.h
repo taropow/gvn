@@ -82,7 +82,7 @@ struct ImageMetadata {
     uint32_t original_width{},original_height{},original_bpp{};
     double dpi_x{72},dpi_y{72};
     bool operator==(const ImageMetadata &) const = default;
-    bool dpi_defined{},icc_profile{};
+    bool dpi_defined{},icc_profile{},source_animation{};
     uint32_t icc_bytes{};
     ImageColorType original_color_type{ImageColorType::Unknown};
     std::wstring source_format;
@@ -169,6 +169,8 @@ struct FileEntry {
     int64_t time{};
     std::wstring display_name;
 };
+inline constexpr std::array supported_image_extensions{L".png", L".apng", L".gif", L".jpg", L".jpeg",
+    L".jpe", L".bmp", L".psd", L".tif", L".tiff", L".ico", L".webp"};
 bool supported(const std::filesystem::path &path);
 void sort_files(std::vector<FileEntry> &files, Sort mode, bool reverse, bool natural, uint32_t seed = 1);
 std::vector<FileEntry> list_files(const std::filesystem::path &folder, bool hidden = false);
