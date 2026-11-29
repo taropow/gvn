@@ -487,7 +487,7 @@ class App {
     std::optional<FloatingPaste> floating;
     std::optional<FloatingDrag> floating_drag;
     unsigned floating_drag_button{};
-    struct CropPreview {std::shared_ptr<Image> origin;FloatingBox box;SelectionRegion selection;Player player;double scale{1};};
+    struct CropPreview {std::shared_ptr<Image> origin;FloatingBox box;SelectionRegion selection;Player player;double scale{1};bool precision_zoom_active{};};
     std::optional<CropPreview> cropping;
     std::optional<FloatingDrag> crop_drag;
     std::optional<Player> pen_player;
@@ -717,7 +717,7 @@ class App {
                     ((editor_mode||floating||cropping)?editor_chrome.measure_top(client_width,dpi,panel,floating||cropping):0);
                 const int lower=(status_shown?measure_status_height(dpi,true):0)+
                     (image->animated()?playback.measure_height(client_width,dpi):0);
-                const int horizontal=settings.scrollbars&&image_w>client_width?
+                const int horizontal=(cropping||settings.scrollbars)&&image_w>client_width?
                     GetSystemMetricsForDpi(SM_CYHSCROLL,dpi):0;
                 height=std::max(image_h+extra_y+upper+lower+horizontal,static_cast<int>(minimum.cy));
                 if(mode==4)
@@ -866,10 +866,12 @@ class App {
     SIZE minimum_window_size(int outer_width) {
         const UINT dpi = GetDpiForWindow(hwnd);
         auto px = [&](int value) { return MulDiv(value, dpi ? dpi : 96, 96); };
-        if (!image || !image->animated())
+        const bool animated=image&&image->animated(),crop=cropping.has_value();
+        if (!animated&&!crop)
             return {GetSystemMetricsForDpi(SM_CXMINTRACK, dpi ? dpi : 96),
                     GetSystemMetricsForDpi(SM_CYMINTRACK, dpi ? dpi : 96)};
-        SIZE result{px(340), px(240)};
+        SIZE result=animated?SIZE{px(340),px(240)}:
+            SIZE{GetSystemMetricsForDpi(SM_CXMINTRACK,dpi?dpi:96),GetSystemMetricsForDpi(SM_CYMINTRACK,dpi?dpi:96)};
         if (!toolbar.hwnd || full)
             return result;
         RECT frame{};
@@ -878,6 +880,9 @@ class App {
                                  static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_EXSTYLE)), dpi);
         const int extra_x = frame.right - frame.left;
         int extra_y = frame.bottom - frame.top;
+        // The compact crop layout puts the four boundary controls on their
+        // own row; even that row needs enough width to keep both sides visible.
+        if(crop)result.cx=std::max(result.cx,static_cast<LONG>(px(280)+extra_x));
         RECT current_outer{}, current_client{};
         GetWindowRect(hwnd, &current_outer);
         GetClientRect(hwnd, &current_client);
@@ -888,20 +893,20 @@ class App {
         toolbar.use_overflow(settings.toolbar_overflow);
         toolbar.configure(settings.toolbar_center, settings.toolbar_line, settings.toolbar_large);
         playback.toolbar.configure(false, false, settings.toolbar_large);
-        const bool animated = image && image->animated();
         if (animated) {
             playback.measure_height(std::max(1, outer_width - extra_x), dpi);
             result.cx =
                 std::max(result.cx, static_cast<LONG>(playback.toolbar.ideal_width() + px(6) + extra_x));
         }
-        const int width = std::max(static_cast<int>(result.cx), outer_width) - extra_x;
-        const int upper = settings.toolbar ? toolbar.measure_height(width, dpi) : 0;
+        const int width = std::max(1,std::max(static_cast<int>(result.cx), outer_width) - extra_x);
+        const int upper = (crop?bar_visible(true):settings.toolbar) ? toolbar.measure_height(width, dpi) : 0;
+        const int crop_options=crop?editor_chrome.measure_top(width,dpi,EditorPanel::Crop,true):0;
         const int lower =
-            (settings.status ? measure_status_height(dpi,true) : 0) + (animated ? playback.measure_height(width, dpi) : 0);
+            ((crop?bar_visible(false):settings.status) ? measure_status_height(dpi,true) : 0) + (animated ? playback.measure_height(width, dpi) : 0);
         result.cy = std::max(
             result.cy,
-            static_cast<LONG>(upper + lower + px(64) + extra_y +
-                              (settings.scrollbars ? GetSystemMetricsForDpi(SM_CXVSCROLL, dpi) : 0)));
+            static_cast<LONG>(upper + crop_options + lower + px(crop?160:64) + extra_y +
+                              ((crop || settings.scrollbars) ? GetSystemMetricsForDpi(SM_CYHSCROLL, dpi) : 0)));
         const auto work = monitor_info(hwnd).rcWork;
         result.cx = std::min(result.cx, work.right - work.left);
         result.cy = std::min(result.cy, work.bottom - work.top);
@@ -921,9 +926,14 @@ class App {
             GetWindowRect(hwnd, &outer);
             const auto minimum = minimum_window_size(outer.right - outer.left);
             if (outer.right - outer.left < minimum.cx || outer.bottom - outer.top < minimum.cy) {
-                SetWindowPos(hwnd, nullptr, 0, 0, std::max(outer.right - outer.left, minimum.cx),
-                             std::max(outer.bottom - outer.top, minimum.cy),
-                             SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+                if(cropping){
+                    RECT wanted{outer.left,outer.top,
+                        outer.left+std::max(outer.right-outer.left,minimum.cx),
+                        outer.top+std::max(outer.bottom-outer.top,minimum.cy)};
+                    position_window(wanted,false);
+                }else SetWindowPos(hwnd, nullptr, 0, 0, std::max(outer.right - outer.left, minimum.cx),
+                                   std::max(outer.bottom - outer.top, minimum.cy),
+                                   SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
                 return;
             }
         }
@@ -996,7 +1006,7 @@ class App {
         const int height = std::max(1L, client.bottom - top - bottom);
         const int thickness = GetSystemMetricsForDpi(SM_CXVSCROLL, GetDpiForWindow(hwnd));
         const auto bars = arrange_scrollbars(
-            view, width, height, thickness, image && (full ? settings.full_scrollbars : settings.scrollbars));
+            view, width, height, thickness, image && (cropping || (full ? settings.full_scrollbars : settings.scrollbars)));
         if (canvas_width != width || canvas_height != height || canvas_top != top ||canvas_left!=left||
             canvas_thickness != thickness || bars.horizontal != canvas_bars.horizontal ||
             bars.vertical != canvas_bars.vertical) {
@@ -3874,7 +3884,15 @@ class App {
     }
     void pointer_up(unsigned button, POINT point) {
         if(button==0&&pen_player){finish_pen(point);return;}
-        if(button==0&&crop_drag){cropping->box=crop_drag->moved(floating_point(point),(GetKeyState(VK_SHIFT)&0x8000)!=0);crop_drag.reset();if(GetCapture()==hwnd)ReleaseCapture();update();return;}
+        if (button == 0 && crop_drag) {
+            cropping->box = crop_drag->moved(floating_point(point), (GetKeyState(VK_SHIFT) & 0x8000) != 0, true,editor_chrome.crop_anchor(),editor_chrome.crop_decimal());
+            if (crop_drag->hit == FloatMove)
+                keep_moved_crop_edges_visible(crop_drag->initial, cropping->box);
+            crop_drag.reset();
+            if (GetCapture() == hwnd) ReleaseCapture();
+            update();
+            return;
+        }
         if(floating&&!space_pan&&button!=1){
             if(button==floating_drag_button&&floating_drag){floating->box=floating_drag->moved(floating_point(point),(GetKeyState(VK_SHIFT)&0x8000)!=0);
                 floating_drag.reset();if(GetCapture()==hwnd)ReleaseCapture();update();}
@@ -3965,7 +3983,7 @@ class App {
     void pointer_move(POINT point, WPARAM flags) {
         if(pen_player){if(flags&MK_LBUTTON){const auto p=floating_point(point);auto &points=renderer.pen_points;
             if(points.size()<65536&&std::hypot(p.x-points.back().x,p.y-points.back().y)>=.25){const auto before=points.back();points.push_back(p);invalidate_pen_segment(before,p);}}return;}
-        if(crop_drag&&cropping){if(flags&MK_LBUTTON){cropping->box=crop_drag->moved(floating_point(point),(flags&MK_SHIFT)!=0);update();}return;}
+        if(crop_drag&&cropping){if(flags&MK_LBUTTON){cropping->box=crop_drag->moved(floating_point(point),(flags&MK_SHIFT)!=0,true,editor_chrome.crop_anchor(),editor_chrome.crop_decimal());update();}return;}
         auto &pending=mouse_presses[0];
         if(pending.down&&pending.selection_move_pending){
             const auto threshold=MulDiv(settings.mouse.drag_threshold,GetDpiForWindow(hwnd),96);
@@ -4046,13 +4064,22 @@ class App {
         const auto mods = pointer_modifiers(flags);
         auto &accumulator = horizontal ? wheel_horizontal : wheel_vertical;
         auto &context = wheel_context[horizontal ? 1 : 0];
+        const int threshold = settings.mouse.slow_wheel ? WHEEL_DELTA * 2 : WHEEL_DELTA;
+        if (cropping && !held && !mods && (canvas_bars.horizontal || canvas_bars.vertical) &&
+            point.x >= 0 && point.x < canvas_width && point.y >= top && point.y < top + canvas_height) {
+            // Fractional wheel deltas from touchpads pan by the same fraction of a step.
+            const double distance = double(delta) * settings.mouse.wheel_scroll / threshold;
+            accumulator = 0;
+            if (horizontal && canvas_bars.horizontal) scroll(-distance, 0);
+            if (!horizontal && canvas_bars.vertical) scroll(0, distance);
+            return;
+        }
         const auto current = held | (mods << 5);
         if (context != current) {
             accumulator = 0;
             context = current;
         }
         accumulator += delta;
-        const int threshold = settings.mouse.slow_wheel ? WHEEL_DELTA * 2 : WHEEL_DELTA;
         while (std::abs(accumulator) >= threshold) {
             const bool positive = accumulator > 0;
             accumulator += positive ? -threshold : threshold;
@@ -4670,6 +4697,7 @@ class App {
             break;
         case WM_MOUSEWHEEL:
         case WM_MOUSEHWHEEL: {
+            if(msg==WM_MOUSEWHEEL&&editor_chrome.wheel(w,l))return 0;
             POINT point{GET_X_LPARAM(l), GET_Y_LPARAM(l)};
             ScreenToClient(hwnd, &point);
             pointer_wheel(msg == WM_MOUSEHWHEEL, GET_WHEEL_DELTA_WPARAM(w), GET_KEYSTATE_WPARAM(w), canvas_point(point));
@@ -4742,6 +4770,12 @@ class App {
                 remember_window();
                 remember_startup_file();
                 settings.remember(folder);
+                // Closing can save settings before the focused edit receives
+                // EN_KILLFOCUS. Preserve a completed value without replacing
+                // the last valid value if the text is still being edited.
+                if(cropping)try{
+                    settings.crop_precision_zoom=static_cast<int>(std::lround(editor_chrome.crop_zoom()));
+                }catch(const std::exception &){}
                 save_settings();
             }
             DestroyWindow(hwnd);
