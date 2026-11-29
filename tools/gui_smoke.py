@@ -15,6 +15,14 @@ with tempfile.TemporaryDirectory(prefix='GVN-gui-test-') as temporary:
         assert (data['width'],data['height'],data['frames'])==expected,(name,data)
         assert data['toolbar_buttons']==29,(name,data)
         print('PASS native window/render',name)
+    svg=Path(temporary)/'関連付け対象.svg'
+    svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="31" height="19"><circle cx="10" cy="10" r="8"/></svg>',encoding='utf-8')
+    report=Path(temporary)/'opened-svg.json'
+    result=subprocess.run([str(exe),'--smoke',str(svg),str(report)],timeout=25)
+    assert result.returncode==0
+    data=json.loads(report.read_text())
+    assert data['rendered'] and not data['error'] and (data['width'],data['height'],data['frames'])==(31,19,1),data
+    print('PASS native SVG open and render')
     report=Path(temporary)/'invalid.json'
     result=subprocess.run([str(exe),'--smoke',str(fixtures/'missing.png'),str(report)],timeout=25)
     assert result.returncode!=0 and json.loads(report.read_text())['error']
