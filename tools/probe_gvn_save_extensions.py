@@ -59,6 +59,15 @@ def run(executable, folder, extension):
         app = child.wait(lambda: next((h for h in child.windows() if native.window_text(h, True) == 'GVN.ImageViewer'), None))
         child.wait(lambda: source.name in native.window_text(app))
 
+        def wait_published(path):
+            # Explorer can create and remove a zero-byte probe before GVN publishes the encoded image.
+            def nonempty():
+                try:
+                    return path.stat().st_size > 0
+                except FileNotFoundError:
+                    return False
+            child.wait(nonempty)
+
         def open_dialog():
             child.post(app, 0x111, 129)  # gvn::SaveAs
             dialog = child.wait(lambda: next((h for h in child.windows() if native.window_text(h) == '画像を保存'), None))
@@ -94,14 +103,7 @@ def run(executable, folder, extension):
             child.post(native.U.GetDlgItem(dialog, 1), 0xf5)  # Save
             child.wait(lambda: dialog not in child.windows())
 
-            def published():
-                # The common dialog briefly probes writability with an empty file.
-                try:
-                    return expected.stat().st_size > 0
-                except FileNotFoundError:
-                    return False
-
-            child.wait(published)
+            wait_published(expected)
             with Image.open(expected) as result:
                 result.load()
                 assert (result.format, result.size) == (kind, (32, 20))
@@ -115,7 +117,7 @@ def run(executable, folder, extension):
         child.wait(lambda: Path(read(edit)).name == '手入力.JpEg')
         child.post(native.U.GetDlgItem(dialog, 1), 0xf5)
         typed = folder / '手入力.JpEg'
-        child.wait(lambda: typed.exists())
+        wait_published(typed)
         with Image.open(typed) as result:
             assert result.format == 'JPEG'
         print('typed extension retained', typed.name, flush=True)
@@ -138,7 +140,7 @@ def run(executable, folder, extension):
         write(edit, str(folder / '拡張子なし'))
         child.post(native.U.GetDlgItem(dialog, 1), 0xf5)
         child.wait(lambda: dialog not in child.windows())
-        child.wait(lambda: (folder / '拡張子なし.WEBP').exists())
+        wait_published(folder / '拡張子なし.WEBP')
         assert '拡張子なし.WEBP' in [p.name for p in folder.iterdir()]
         with Image.open(folder / '拡張子なし.WEBP') as result:
             result.load()
