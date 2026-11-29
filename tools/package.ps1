@@ -48,6 +48,7 @@ try {
         'libwebp-patents.txt' = 'third_party\libwebp\PATENTS'
         'libwebp-authors.txt' = 'third_party\libwebp\AUTHORS'
         'giflib.txt' = 'third_party\giflib\COPYING'
+        'resvg-notices.txt' = 'third_party\resvg-notices.txt'
         'manifest.json' = 'third_party\manifest.json'
     }
     foreach ($entry in $licenseSources.GetEnumerator()) {

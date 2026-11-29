@@ -1,5 +1,6 @@
 #include "gvn/codecs.h"
 #include "gvn/saving.h"
+#include "gvn/svg.h"
 #include "loading.h"
 #include "indexed_loading.h"
 #include "saving_file.h"
@@ -112,7 +113,7 @@ std::vector<uint8_t> read_file(const std::filesystem::path &path, size_t source_
     check_cancelled(cancel);
     return bytes;
 }
-Image decode(std::span<const uint8_t> bytes, const std::wstring &, size_t limit,
+Image decode(std::span<const uint8_t> bytes, const std::wstring &hint, size_t limit,
              const LoadingOptions &options,const CancelCheck &cancel) {
     check_cancelled(cancel);
     if (bytes.empty() || bytes.size() > 512ull * 1024 * 1024)
@@ -132,6 +133,8 @@ Image decode(std::span<const uint8_t> bytes, const std::wstring &, size_t limit,
     }
     if (is_apng(bytes))
         return decode_animation(bytes, limit, options,cancel);
+    if (hint.size() >= 4 && _wcsicmp(hint.c_str() + hint.size() - 4, L".svg") == 0)
+        return decode_svg(bytes, limit, cancel);
     check_cancelled(cancel);
     ComScope com;
     auto wic = factory();

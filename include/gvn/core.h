@@ -71,7 +71,7 @@ struct Rgb16Colors {
 };
 enum class ImageColorType : uint8_t { Unknown,Palette,Rgb,Bitfields,Gray,Cmyk };
 const wchar_t *image_color_type_name(ImageColorType);
-// Immutable UTF-8 PNG text, shared by edits/Undo. byte_size is cached for loader budgets.
+// Immutable UTF-8 generation metadata, shared by edits/Undo. byte_size is cached for loader budgets.
 struct PromptSource {
     std::vector<std::pair<std::string,std::string>> text;
     std::string issue;
@@ -88,6 +88,7 @@ struct ImageMetadata {
     std::wstring source_format;
     uint64_t source_bytes{},source_load_ms{};
 };
+struct SvgDocument;
 struct Image {
     uint32_t width{}, height{};
     std::vector<Frame> frames;
@@ -100,6 +101,8 @@ struct Image {
     std::shared_ptr<const Rgb16Colors> rgb16;
     std::shared_ptr<const IndexedSource> indexed_source;
     unsigned indexed_quarters{};
+    std::shared_ptr<const SvgDocument> svg;
+    unsigned svg_quarters{};
     bool animated() const {
         return frames.size() > 1;
     }
@@ -170,7 +173,7 @@ struct FileEntry {
     std::wstring display_name;
 };
 inline constexpr std::array supported_image_extensions{L".png", L".apng", L".gif", L".jpg", L".jpeg",
-    L".jpe", L".bmp", L".psd", L".tif", L".tiff", L".ico", L".webp"};
+    L".jpe", L".bmp", L".psd", L".tif", L".tiff", L".ico", L".webp", L".svg"};
 bool supported(const std::filesystem::path &path);
 void sort_files(std::vector<FileEntry> &files, Sort mode, bool reverse, bool natural, uint32_t seed = 1);
 std::vector<FileEntry> list_files(const std::filesystem::path &folder, bool hidden = false);
