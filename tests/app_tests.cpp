@@ -177,7 +177,7 @@ struct AppAudit {
             paths.pop_front();
             return result;
         };
-        app.dialogs.save_file = [&](HWND owner, const auto &initial, const auto &name, SaveOptions &) {
+        app.dialogs.save_file = [&](HWND owner, const auto &initial, const auto &name, SaveOptions &, AvifSavePreview *) {
             return app.dialogs.image_file(owner, true, initial, name);
         };
         app.dialogs.folder = [&](HWND, const wchar_t *) {
@@ -1187,7 +1187,7 @@ struct AppAudit {
         const auto rgba = app.image->frames[0].pixels;
         const auto before = app.settings.saving;
         app.dialogs.save_file = [&](HWND owner, const auto &initial, const auto &name,
-                                    SaveOptions &proposed) {
+                                    SaveOptions &proposed, AvifSavePreview *) {
             proposed.png.interlaced = true;
             proposed.png.compression = 0;
             proposed.keep_times = proposed.uppercase_extension = true;
@@ -7035,7 +7035,7 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
         CHECK(indices->palette[0]==indices->palette[1]&&indices->index(0,0)==0&&indices->index(1,0)==1);
         const auto target=temporary/L"first-frame.png";unsigned dialogs{};bool cancel=true;const auto saving=app.settings.saving;
         app.settings.save_dialog=true;
-        app.dialogs.save_file=[&](HWND owner,const auto &folder,const auto &,SaveOptions &proposed){
+        app.dialogs.save_file=[&](HWND owner,const auto &folder,const auto &,SaveOptions &proposed, AvifSavePreview *){
             ++dialogs;CHECK(owner==app.hwnd&&same_path(folder,temporary)&&app.image==still&&proposed==saving);
             return cancel?std::filesystem::path{}:target;
         };

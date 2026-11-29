@@ -15,6 +15,7 @@
 #include "gvn/file_associations.h"
 #include "gvn/file_transfer_dialog.h"
 #include "gvn/save_dialog.h"
+#include "gvn/avif_save_preview.h"
 #include "gvn/jump_dialog.h"
 #include "gvn/instance.h"
 #include "gvn/new_window.h"
@@ -1671,7 +1672,8 @@ class App {
         const auto previous=renderer.dragging_low;renderer.dragging_low=previous||previewing_mask();
         struct Restore {bool &value;bool previous;~Restore(){value=previous;}} restore{renderer.dragging_low,previous};
         const auto frame=floating?size_t(0):presented_frame();
-        if(!dc&&renderer.resizing&&renderer.can_draw_cached(presented_image(),frame,view)){
+        const auto *current = presented_image();
+        if(!dc&&renderer.resizing&&(!current||!current->svg)&&renderer.can_draw_cached(current,frame,view)){
             if(display_sampler)display_sampler->cancel();return renderer.draw_cached(hwnd,presented_image(),frame,view,top,bottom,floating?nullptr:&selection,damage);
         }
         if(!dc&&request_display_sample())return renderer.draw_cached(hwnd,presented_image(),frame,view,top,bottom,floating?nullptr:&selection,damage);
@@ -1974,6 +1976,7 @@ class App {
                     case SaveFormat::Bmp:  can_overwrite = metadata.source_format == L"BMP"; break;
                     case SaveFormat::Gif:  can_overwrite = metadata.source_format == L"GIF"; break;
                     case SaveFormat::Webp: can_overwrite = metadata.source_format == L"WebP"; break;
+                    case SaveFormat::Avif: can_overwrite = metadata.source_format == L"AVIF"; break;
                     }
                 } catch (const std::invalid_argument &) {
                     // Some readable formats have no writer.
@@ -2022,7 +2025,7 @@ class App {
         for (auto &c : ext)
             c = static_cast<wchar_t>(towlower(c));
         const bool writable = ext == L".png" || ext == L".jpg" || ext == L".jpeg" ||
-                              ext == L".bmp" || ext == L".gif" || ext == L".webp";
+                              ext == L".bmp" || ext == L".gif" || ext == L".webp" || ext == L".avif";
         const auto replacement = clipboard_replacement;
         const auto replacement_image = replacement ? image : nullptr;
         const bool overwrite_replacement = replacement && replacement->can_overwrite && !as &&
@@ -2032,18 +2035,27 @@ class App {
         const bool save_as = as || target.empty() || image->animated() || !writable ||
                              (replacement && !overwrite_replacement);
         auto proposed = settings.saving;
+        // Keep the modal dialog's source alive until its candidate has been written.
+        const auto save_source = image;
+        AvifSavePreview preview(*save_source, player.frame, current_metadata());
         if (save_as || (settings.save_dialog && !overwrite_replacement)) {
             auto base = (!current_name.empty() && current_name.find(L'/') == std::wstring::npos)
-                            ? std::filesystem::path(current_name).stem().wstring() + (save_as ? L"" : ext)
+                            ? std::filesystem::path(current_name).stem().wstring()
                             : L"image";
             if (image->format == L"見開き")
                 base = L"spread";
+            if (save_as) {
+                base += L".";
+                base += default_save_extension(proposed.last_format, proposed.uppercase_extension);
+            } else {
+                base += ext;
+            }
             auto initial = target.empty() ? folder : target.parent_path();
             std::error_code ec;
             if (save_as && settings.remember_save_folder &&
                 std::filesystem::is_directory(settings.last_save_folder, ec))
                 initial = settings.last_save_folder;
-            target = dialogs.save_file(hwnd, initial, base, proposed);
+            target = dialogs.save_file(hwnd, initial, base, proposed, &preview);
             if (target.empty())
                 return false;
         }
@@ -2071,7 +2083,8 @@ class App {
         for (auto &c : extension)
             c = static_cast<wchar_t>(towlower(c));
         if (extension != L".png" &&
-            (extension != L".webp" || !proposed.webp.lossless || !proposed.webp.preserve_alpha)) {
+            (extension != L".webp" || !proposed.webp.lossless || !proposed.webp.preserve_alpha) &&
+            (extension != L".avif" || !proposed.avif.lossless || !proposed.avif.preserve_alpha)) {
             const bool alpha =
                 std::any_of(image->frames.at(player.frame).pixels.begin(),
                             image->frames.at(player.frame).pixels.end(), [](Pixel p) { return p.a != 255; });
@@ -2084,7 +2097,7 @@ class App {
             return false;
         const auto metadata=current_metadata();
         feedback_begin(as?SaveAs:Save,L"保存中…");
-        save_image(*image, player.frame, target, proposed, exists,&metadata);
+        save_image(*image, player.frame, target, proposed, exists, &metadata, &preview);
         proposed.last_format = save_format(target);
         const bool persist_saving =
             proposed != settings.saving || (save_as && settings.remember_save_folder &&
@@ -2098,7 +2111,8 @@ class App {
             auto copy = std::make_shared<Image>(*image);
             copy->path = target;
             copy->file_bytes = std::filesystem::file_size(target);
-            const auto saved_format=proposed.last_format==SaveFormat::Png?L"PNG":proposed.last_format==SaveFormat::Jpeg?L"JPEG":proposed.last_format==SaveFormat::Bmp?L"BMP":proposed.last_format==SaveFormat::Webp?L"WebP":L"GIF";
+            const auto saved_format=proposed.last_format==SaveFormat::Png?L"PNG":proposed.last_format==SaveFormat::Jpeg?L"JPEG":proposed.last_format==SaveFormat::Bmp?L"BMP":proposed.last_format==SaveFormat::Webp?L"WebP":proposed.last_format==SaveFormat::Avif?L"AVIF":L"GIF";
+            copy->svg.reset();
             copy->metadata.source_format=saved_format;copy->metadata.source_bytes=copy->file_bytes;
             copy->metadata.source_animation = false;
             if(image_metadata){image_metadata->source_format=saved_format;image_metadata->source_bytes=copy->file_bytes;}

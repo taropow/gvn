@@ -135,6 +135,7 @@ void read_container_metadata(Image &image,std::span<const uint8_t> bytes) {
             }
         }
     } else if(bytes.size()>=13&&!std::memcmp(bytes.data(),"GIF8",4)) {
+        m.prompt_source=read_gif_prompt_source(bytes);
         m.original_color_type=ImageColorType::Palette;
         if(bytes[10]&0x80)m.original_bpp=(bytes[10]&7)+1;
         size_t p=13+((bytes[10]&0x80)?(size_t{6}<<(bytes[10]&7)):0);

@@ -1,6 +1,8 @@
 #include "gvn/codecs.h"
 #include "gvn/saving.h"
+#include "gvn/svg.h"
 #include "loading.h"
+#include "avif_codec.h"
 #include "indexed_loading.h"
 #include "saving_file.h"
 #include "image_metadata.h"
@@ -112,11 +114,13 @@ std::vector<uint8_t> read_file(const std::filesystem::path &path, size_t source_
     check_cancelled(cancel);
     return bytes;
 }
-Image decode(std::span<const uint8_t> bytes, const std::wstring &, size_t limit,
+Image decode(std::span<const uint8_t> bytes, const std::wstring &hint, size_t limit,
              const LoadingOptions &options,const CancelCheck &cancel) {
     check_cancelled(cancel);
     if (bytes.empty() || bytes.size() > 512ull * 1024 * 1024)
         throw std::runtime_error("Invalid source size");
+    if (is_avif(bytes) || (hint.size() >= 5 && _wcsicmp(hint.c_str() + hint.size() - 5, L".avif") == 0))
+        return decode_avif(bytes, limit, cancel);
     if (is_webp(bytes))
         return decode_webp(bytes, limit, options, cancel);
     if (bytes.size() >= 4 && std::memcmp(bytes.data(), "8BPS", 4) == 0)
@@ -132,6 +136,8 @@ Image decode(std::span<const uint8_t> bytes, const std::wstring &, size_t limit,
     }
     if (is_apng(bytes))
         return decode_animation(bytes, limit, options,cancel);
+    if (hint.size() >= 4 && _wcsicmp(hint.c_str() + hint.size() - 4, L".svg") == 0)
+        return decode_svg(bytes, limit, cancel);
     check_cancelled(cancel);
     ComScope com;
     auto wic = factory();
@@ -349,6 +355,10 @@ std::vector<uint8_t> encode(const Image &image, size_t frame, const std::wstring
     auto extension = ext;
     for (auto &c : extension)
         c = static_cast<wchar_t>(std::towlower(c));
+    if (extension == L".avif") {
+        if (!(quality >= 0 && quality <= 1)) throw std::invalid_argument("AVIF quality must be between 0 and 1");
+        return encode_avif(image, frame, AvifSaveOptions{static_cast<unsigned>(quality * 100 + 0.5f)}, &resolution);
+    }
     const GUID container = extension == L".png"                            ? GUID_ContainerFormatPng
                            : extension == L".jpg" || extension == L".jpeg" ? GUID_ContainerFormatJpeg
                            : extension == L".bmp"                          ? GUID_ContainerFormatBmp

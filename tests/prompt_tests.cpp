@@ -5,6 +5,7 @@
 #include "test.h"
 #include "test_desktop.h"
 #include <cstring>
+#include <string_view>
 using namespace gvn;
 namespace {
 const auto fixtures=std::filesystem::path(GVN_FIXTURES);
@@ -13,6 +14,61 @@ PromptDocument document(const wchar_t *name){return describe_prompts(image(name)
 const PromptField &field(const PromptDocument &d,const std::wstring &group,const std::wstring &label){for(const auto &f:d.fields)if(f.group==group&&f.label==label)return f;throw std::runtime_error("Missing prompt field");}
 std::wstring text(HWND h){std::wstring out(size_t(GetWindowTextLengthW(h))+1,L'\0');GetWindowTextW(h,out.data(),int(out.size()));out.pop_back();return out;}
 std::wstring clipboard(HWND owner){CHECK(OpenClipboard(owner));const auto memory=GetClipboardData(CF_UNICODETEXT);CHECK(memory);const auto ptr=static_cast<const wchar_t*>(GlobalLock(memory));CHECK(ptr);const std::wstring result=ptr;GlobalUnlock(memory);CHECK(CloseClipboard());return result;}
+constexpr auto generation_namespace = "https://github.com/amenohimo/imagegen/ns/generation";
+std::string svg_record(std::string_view json) {
+    return "<arbitrary:record xmlns:arbitrary=\"" + std::string(generation_namespace) +
+           "\"><![CDATA[" + std::string(json) + "]]></arbitrary:record>";
+}
+Image svg_image(std::string_view contents, std::string_view prolog = {}) {
+    const auto xml = std::string(prolog) +
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"6\">" +
+        std::string(contents) + "<rect width=\"8\" height=\"6\" fill=\"#33bbdd\"/></svg>";
+    return decode({reinterpret_cast<const uint8_t *>(xml.data()), xml.size()}, L"test.SVG");
+}
+void append_gif_record(std::vector<uint8_t> &bytes, std::string_view raw, uint8_t label = 0xff) {
+    CHECK(!bytes.empty() && bytes.back() == 0x3b);
+    bytes.pop_back();
+    bytes.insert(bytes.end(), {0x21, label, 11});
+    constexpr std::string_view application = "IMAGEGEN001";
+    bytes.insert(bytes.end(), application.begin(), application.end());
+    while (!raw.empty()) {
+        const auto part = raw.substr(0, 255);
+        bytes.push_back(static_cast<uint8_t>(part.size()));
+        bytes.insert(bytes.end(), part.begin(), part.end());
+        raw.remove_prefix(part.size());
+    }
+    bytes.insert(bytes.end(), {0, 0x3b});
+}
+std::wstring edit_text(std::wstring_view value) {
+    std::wstring result;
+    for (const auto c : value) {
+        if (c == L'\n')
+            result += L'\r';
+        result += c;
+    }
+    return result;
+}
+void verify_imagegen_dialog(const PromptDocument &data, const std::wstring &prompt, const std::wstring &raw) {
+    CHECK(data.positive == prompt && data.negative.empty());
+    CHECK(field(data,L"元メタデータ",L"ImageGen Prompt").value == prompt);
+    const auto &json = field(data,L"元メタデータ",L"ImageGen JSON");
+    CHECK(json.value == raw);
+    const auto owner = CreateWindowExW(0,L"STATIC",L"ImageGen prompt test",WS_OVERLAPPEDWINDOW,0,0,1000,760,
+                                      nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
+    CHECK(owner);
+    {
+        PromptDialog dialog(data);
+        CHECK(dialog.create(owner) && dialog.ready());
+        CHECK(text(dialog.control(prompt_control::Value)) == edit_text(prompt));
+        SendMessageW(dialog.control(prompt_control::Positive),BM_CLICK,0,0);
+        CHECK(clipboard(owner) == prompt);
+        dialog.select(static_cast<size_t>(&json-data.fields.data()));
+        CHECK(text(dialog.control(prompt_control::Value)) == edit_text(raw));
+        SendMessageW(dialog.control(prompt_control::Copy),BM_CLICK,0,0);
+        CHECK(clipboard(owner) == raw);
+    }
+    DestroyWindow(owner);
+}
 }
 TEST(prompt_parts_final_is_authoritative_and_all_categories_remain_distinct){
     const auto d=document(L"parts.png");CHECK(d.state==PromptPartsState::Supported&&d.status.find(L"sdxl")!=d.status.npos);
@@ -71,5 +127,91 @@ TEST(prompt_native_dialog_selection_readonly_copy_empty_and_resize){
     }
     {PromptDialog dialog(describe_prompts({}));CHECK(dialog.create(owner));CHECK(!IsWindowEnabled(dialog.control(prompt_control::Copy))&&!IsWindowEnabled(dialog.control(prompt_control::Positive)));}
     DestroyWindow(owner);
+}
+TEST(svg_imagegen_prompt_and_original_json_survive_native_display_and_copy) {
+    const std::string raw = "  {\n  \"schema_version\": 1, \"prompt\": \"  日本語 🌸\\nNegative prompt: 原文\\n末尾  \",\n"
+                            "  \"request_prompt\": \"別のリクエスト文\"\n}\n ";
+    const std::wstring expected = L"  日本語 🌸\nNegative prompt: 原文\n末尾  ";
+    const std::wstring expected_raw = L"  {\n  \"schema_version\": 1, \"prompt\": \"  日本語 🌸\\nNegative prompt: 原文\\n末尾  \",\n"
+                                      L"  \"request_prompt\": \"別のリクエスト文\"\n}\n ";
+    const auto source = svg_image("<metadata>" + svg_record(raw) + "</metadata>");
+    const auto data = describe_prompts(source.metadata.prompt_source);
+    CHECK(source.frames[0].pixels == svg_image("").frames[0].pixels);
+    verify_imagegen_dialog(data, expected, expected_raw);
+}
+TEST(gif_imagegen_prompt_and_original_json_survive_native_display_and_copy) {
+    const auto padding = std::string(260, 'a');
+    const auto raw = "  {\n  \"schema_version\":1,\"request_prompt\":\"" + padding +
+                     "\",\"prompt\":\"  日本語 🌸\\nNegative prompt: 原文\\n末尾  \"}\n ";
+    const auto expected_raw = L"  {\n  \"schema_version\":1,\"request_prompt\":\"" + std::wstring(260, L'a') +
+                              L"\",\"prompt\":\"  日本語 🌸\\nNegative prompt: 原文\\n末尾  \"}\n ";
+    const auto plain = read_file(fixtures/L"loading"/L"animated-background.gif");
+    auto gif = plain;
+    append_gif_record(gif, raw);
+    for (const bool animated : {true, false}) {
+        LoadingOptions options;
+        options.gif_animation = animated;
+        const auto baseline = decode(plain, L"image.gif", kDecodeLimit, options);
+        const auto source = decode(gif, L"image.gif", kDecodeLimit, options);
+        CHECK(source.animated() == animated && source.frames.size() == baseline.frames.size());
+        CHECK(source.file_loops == baseline.file_loops);
+        for (size_t n=0; n<source.frames.size(); ++n) {
+            CHECK(source.frames[n].pixels == baseline.frames[n].pixels);
+            CHECK(source.frames[n].duration_ms == baseline.frames[n].duration_ms);
+        }
+        verify_imagegen_dialog(describe_prompts(source.metadata.prompt_source),
+                               L"  日本語 🌸\nNegative prompt: 原文\n末尾  ", expected_raw);
+    }
+}
+TEST(gif_unreadable_generation_metadata_does_not_prevent_playback) {
+    const auto plain = read_file(fixtures/L"loading"/L"animated-background.gif");
+    const auto baseline = decode(plain, L"image.gif");
+    CHECK(baseline.animated() && !baseline.metadata.prompt_source);
+    const auto valid = R"({"schema_version":1,"prompt":"text"})";
+    auto comment = plain;
+    append_gif_record(comment, valid, 0xfe);
+    CHECK(!decode(comment, L"image.gif").metadata.prompt_source);
+    const auto check = [&](const std::vector<uint8_t> &gif, std::wstring_view reason) {
+        const auto source = decode(gif, L"image.gif");
+        const auto data = describe_prompts(source.metadata.prompt_source);
+        CHECK(source.frames.size() == baseline.frames.size() && data.positive.empty());
+        CHECK(field(data,L"詳細",L"読み取り状態").value.find(reason) != std::wstring::npos);
+    };
+    for (const auto &[raw, reason] : std::initializer_list<std::pair<std::string, std::wstring_view>>{
+             {"{broken", L"不正"}, {R"({"schema_version":2,"prompt":"text"})", L"未対応"},
+             {R"({"schema_version":1.0,"prompt":"text"})", L"不正"}, {"\xff", L"不正"},
+             {std::string(1024 * 1024 + 1, ' '), L"1 MiB"}}) {
+        auto gif = plain;
+        append_gif_record(gif, raw);
+        check(gif, reason);
+    }
+    auto duplicate = plain;
+    append_gif_record(duplicate, valid);
+    append_gif_record(duplicate, valid);
+    check(duplicate, L"重複");
+}
+TEST(svg_unreadable_generation_metadata_keeps_pixels_and_reports_the_reason) {
+    const auto base = svg_image("");
+    CHECK(!base.metadata.prompt_source);
+    const auto valid = svg_record(R"({"schema_version":1,"prompt":"readable"})");
+    for (const auto &misplaced : {"<g><metadata>" + valid + "</metadata></g>",
+             std::string("<metadata><record xmlns=\"urn:other\">{}</record></metadata>")}) {
+        const auto source = svg_image(misplaced);
+        CHECK(!source.metadata.prompt_source && source.frames[0].pixels == base.frames[0].pixels);
+    }
+    const auto check = [&](const std::string &body, const std::wstring &reason, std::string_view prolog = {}) {
+        const auto source = svg_image("<metadata>" + body + "</metadata>", prolog);
+        const auto data = describe_prompts(source.metadata.prompt_source);
+        CHECK(source.frames[0].pixels == base.frames[0].pixels);
+        CHECK(data.positive.empty());
+        CHECK(field(data,L"詳細",L"読み取り状態").value.find(reason) != std::wstring::npos);
+    };
+    check(valid + "</metadata><metadata>" + valid,L"重複");
+    check(svg_record("{invalid"),L"不正");
+    check(svg_record(R"({"schema_version":1.0,"prompt":"ignored"})"),L"不正");
+    check(svg_record(R"({"schema_version":1,"prompt":123})"),L"不正");
+    check(svg_record(R"({"schema_version":2,"prompt":"ignored"})"),L"未対応");
+    check(svg_record(std::string(1024*1024+1,' ')),L"1 MiB");
+    check(valid,L"DTD",R"(<!DOCTYPE svg SYSTEM "gvn-not-present.dtd" [<!ENTITY hidden "not loaded">]>)");
 }
 int main(){gvn_test::ClipboardLock lock;if(!lock)return 2;const auto station=CreateWindowStationW(nullptr,0,WINSTA_ALL_ACCESS,nullptr);if(!station||!gvn_test::noninteractive(station)||!SetProcessWindowStation(station))return 2;const auto desktop=CreateDesktopW(L"GVN-prompt-test",nullptr,nullptr,0,GENERIC_ALL,nullptr);if(!desktop||!SetThreadDesktop(desktop))return 3;SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);if(FAILED(OleInitialize(nullptr))||!initialize_controls())return 4;const auto result=run_tests();OleUninitialize();return result;}
