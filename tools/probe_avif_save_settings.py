@@ -19,7 +19,11 @@ def run(executable, folder):
     metadata.add_text("parameters", "clear sky, clouds")
     pixels.save(source, pnginfo=metadata)
     config = folder / "viewer.ini"
-    config.write_text("[Saving]\navif_quality=73\n", encoding="utf-16")
+    # Give Explorer a known starting folder even when the user's last folder is elsewhere.
+    initial_folder = folder / "initial"
+    initial_folder.mkdir()
+    config.write_text(f"[Viewer]\nremember_save_folder=1\nlast_save_folder={initial_folder}\n"
+                      "[Saving]\navif_quality=73\n", encoding="utf-16")
     child = native.Child(executable, ["--settings", config, source], station())
     native.api(native.U, "GetDlgCtrlID", c.c_int, [native.P])
     get = native.U.GetDlgItem

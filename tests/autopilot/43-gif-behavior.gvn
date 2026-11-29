@@ -1,5 +1,5 @@
 copy_fixture	animation-policy/loops-1.gif	gif/finite.gif
-copy_fixture	../../docs/verification/gif-reference-0.45/background/assets/transparent-all.gif	gif/alpha.gif
+copy_fixture	animation-policy/transparent-all.gif	gif/alpha.gif
 settings
 tab	Loading
 set	Autoplay	false
@@ -217,4 +217,4 @@ expect_pixel	6	0	30	50	220	255
 pixel_copy
 snapshot	gif-alpha-final-frame.png
 expect_file	gif/finite.gif	animation-policy/loops-1.gif
-expect_file	gif/alpha.gif	../../docs/verification/gif-reference-0.45/background/assets/transparent-all.gif
+expect_file	gif/alpha.gif	animation-policy/transparent-all.gif
