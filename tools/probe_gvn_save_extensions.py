@@ -1,4 +1,4 @@
-"""Exercise Save As on a PNG in a normal Windows GVN process with its own desktop and profile."""
+"""Exercise Save As on PNG and SVG inputs in a normal Windows GVN process with its own desktop and profile."""
 import argparse
 import ctypes as c
 from ctypes import wintypes as w
@@ -27,10 +27,13 @@ def name_control(dialog):
     return found[0]
 
 
-def run(executable, folder):
+def run(executable, folder, extension):
     targets = [('PNG', '.png'), ('JPEG', '.jpg'), ('BMP', '.bmp'), ('GIF', '.gif'), ('WEBP', '.webp')]
-    source = folder / 'sample.png'
-    Image.new("RGB", (32, 20), "red").save(source)
+    source = folder / ('sample' + extension)
+    if extension == '.svg':
+        source.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20"><rect width="32" height="20" fill="red"/></svg>', encoding='utf-8')
+    else:
+        Image.new("RGB", (32, 20), "red").save(source)
     source_hash = native.sha(source)
     native.api(native.U, 'GetDlgCtrlID', c.c_int, [native.P])
     child = native.Child(executable, ['--settings', folder / 'gvn.ini', source], station())
@@ -143,7 +146,7 @@ def run(executable, folder):
         native.api(native.K, 'GetExitCodeProcess', w.BOOL, [native.P, c.POINTER(w.DWORD)])
         native.check(native.K.GetExitCodeProcess(child.info.process, c.byref(exit_code)))
         assert exit_code.value == 0
-        print('extensionless, uppercase, reopen, cancel and PNG source verified', flush=True)
+        print(f'extensionless, uppercase, reopen, cancel and {extension} source verified', flush=True)
     except Exception:
         print('files:', [entry.name for entry in folder.iterdir()], flush=True)
         raise
@@ -155,5 +158,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('executable', type=Path)
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix='gvn-save-as-') as work:
-        run(args.executable.resolve(), Path(work))
+    for extension in ('.png', '.svg'):
+        with tempfile.TemporaryDirectory(prefix='gvn-save-as-') as work:
+            run(args.executable.resolve(), Path(work), extension)
