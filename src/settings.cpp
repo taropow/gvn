@@ -1,5 +1,6 @@
 #include "gvn/settings.h"
 #include "settings_profile.h"
+#include "settings_persistence.h"
 #include <shlobj.h>
 #include <cwctype>
 #include <map>
@@ -241,7 +242,9 @@ void Settings::remember(const std::filesystem::path &path) {
     if (history.size() > 20)
         history.resize(20);
 }
-void Settings::load(const std::filesystem::path &path) {
+void Settings::load(const std::filesystem::path &source) {
+    detail::SettingsFileLock lock(source);
+    const auto &path = lock.path;
     detail::ProfileReader profile(path);
     auto read = [&](const wchar_t *section, const std::wstring &key, const std::wstring &initial) {
         return profile.read(section, key, initial);
@@ -762,34 +765,21 @@ void Settings::load(const std::filesystem::path &path) {
     }
     if (valid_bindings(loaded))
         bindings = std::move(loaded);
+    persistence = std::make_shared<detail::SettingsPersistence>(
+        detail::SettingsPersistence{path, serialized_sections(false), false});
 }
-void Settings::save(const std::filesystem::path &path) const {
+Settings::Sections Settings::serialized_sections(bool validate) const {
     const auto external_state = external_applications();
-    for (const auto &entry : external_state) {
+    if (validate) for (const auto &entry : external_state) {
         for (const auto *text : {&entry.name, &entry.executable, &entry.verb})
             if (text->size() > 32760 || text->find_first_of(std::wstring(L"\0\r\n", 3)) != std::wstring::npos)
                 throw std::runtime_error("Invalid external application setting text");
         if (static_cast<unsigned>(entry.send) > 4 || static_cast<unsigned>(entry.show) > 2)
             throw std::runtime_error("Invalid external application setting choice");
     }
-    if (!path.parent_path().empty())
-        std::filesystem::create_directories(path.parent_path());
-    if (!std::filesystem::exists(path)) {
-        HANDLE h =
-            CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (h == INVALID_HANDLE_VALUE)
-            throw std::runtime_error("Cannot create settings");
-        const WORD bom = 0xfeff;
-        DWORD count{};
-        WriteFile(h, &bom, 2, &count, nullptr);
-        CloseHandle(h);
-    }
-    std::map<std::wstring, std::vector<wchar_t>> sections;
+    Sections sections;
     auto write = [&](const wchar_t *section, const std::wstring &key, const std::wstring &value) {
-        auto &data = sections[section];
-        const auto entry = key + L"=" + value;
-        data.insert(data.end(), entry.begin(), entry.end());
-        data.push_back(L'\0');
+        sections[section][key] = value;
     };
     auto integer = [&](const wchar_t *key, int value) { write(L"Viewer", key, std::to_wstring(value)); };
 #define GVN_SAVE(name) integer(GVN_WIDEN(#name), name)
@@ -1145,13 +1135,54 @@ void Settings::save(const std::filesystem::path &path) const {
               std::to_wstring(static_cast<unsigned>(b.gesture)) + L" " + std::to_wstring(b.held) + L" " +
                   std::to_wstring(b.modifiers) + L" " + std::to_wstring(b.action));
     }
-    for (auto &[name, data] : sections) {
+    return sections;
+}
+void Settings::save(const std::filesystem::path &source) const {
+    auto local = serialized_sections(); // Validate before creating or changing a file.
+    detail::SettingsFileLock lock(source);
+    const auto &path = lock.path;
+    const bool tracked = persistence && detail::same_settings_path(persistence->path, path);
+    Sections latest, merged = local;
+    if (tracked) {
+        Settings current;
+        current.load(path);
+        latest = current.serialized_sections(false);
+        merged = detail::merge_settings(local, persistence->local, latest);
+    }
+    if (!path.parent_path().empty())
+        std::filesystem::create_directories(path.parent_path());
+    const bool created = !std::filesystem::exists(path);
+    if (created) {
+        HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                                  FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (file == INVALID_HANDLE_VALUE) throw std::runtime_error("Cannot create settings");
+        const WORD bom = 0xfeff;
+        DWORD count{};
+        const bool written = WriteFile(file, &bom, sizeof(bom), &count, nullptr) && count == sizeof(bom);
+        CloseHandle(file);
+        if (!written) throw std::runtime_error("Cannot initialize settings");
+    }
+    for (const auto &[name, values] : merged) {
+        // Repeated saves of an unchanged window need not rewrite its INI.
+        if (!created && tracked && persistence->saved && latest.at(name) == values) continue;
+        std::vector<wchar_t> data;
+        for (const auto &[key, value] : values) {
+            const auto row = key + L"=" + value;
+            data.insert(data.end(), row.begin(), row.end());
+            data.push_back(L'\0');
+        }
         data.push_back(L'\0');
         if (data.size() == 1)
             data.push_back(L'\0');
         if (!WritePrivateProfileSectionW(name.c_str(), data.data(), path.c_str()))
             throw std::runtime_error("Cannot save settings");
     }
+    if (!tracked) persistence = std::make_shared<detail::SettingsPersistence>();
+    persistence->path = path;
+    // Keep this window's local values, not merged foreign values: its stale but
+    // untouched fields must remain untouched again on subsequent saves.
+    persistence->local = std::move(local);
+    persistence->saved = true;
 }
 ExternalApplication Settings::external_application(size_t index) const {
     const auto &entry = external_options.at(index);

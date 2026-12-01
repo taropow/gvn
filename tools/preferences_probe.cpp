@@ -40,10 +40,11 @@ void preservation_contract(HWND owner, const gvn::Settings &source) {
     expected.comic_up = 9;
     expected.external[7] = L"Z:\\GVN-probe-editor.exe";
     size_t commits{};
+    std::wstring validation_error;
     PreferencesDialog dialog(expected, [&](const Settings &value) {
         applied = value;
         ++commits;
-    });
+    }, [&](HWND, const std::wstring &message) { validation_error = message; });
     require(dialog.create(owner) != nullptr, "Cannot create contract dialog");
     require(!dialog.control(KeyList) && !dialog.control(DisplayDown) && !dialog.control(FullDown),
             "Unvisited pages were built eagerly");
@@ -52,6 +53,7 @@ void preservation_contract(HWND owner, const gvn::Settings &source) {
     expected.grid = source.grid == 11 ? 7 : 11;
     SetWindowTextW(dialog.control(preference_id::Grid), std::to_wstring(expected.grid).c_str());
     SendMessageW(dialog.control(ApplyButton), BM_CLICK, 0, 0);
+    require(validation_error.empty(), "Unexpected General-page validation failure");
     require(commits == 1, "General-page apply failed");
     GUID id{};
     require(SUCCEEDED(CoCreateGuid(&id)), "Cannot create temporary identity");
@@ -90,6 +92,7 @@ void preservation_contract(HWND owner, const gvn::Settings &source) {
     expected.display_down = 10;
     expected.comic_up = 10; // Visiting the quality controls canonicalizes the former high-quality choice.
     SendMessageW(dialog.control(ApplyButton), BM_CLICK, 0, 0);
+    require(validation_error.empty(), "Unexpected Display-page validation failure");
     require(commits == 2, "Display-page apply failed");
     equal_saved();
     SendMessageW(down, CB_SETCURSEL, 3, 0);
@@ -648,15 +651,20 @@ int wmain(int argc, wchar_t **argv) {
             require(revisit_ms < 3000, "Cached tab switching exceeded 3000 ms total");
         }
         if(timing_only){std::cout<<"],\"timings_only\":true}\n";DestroyWindow(owner);OleUninitialize();return 0;}
-        preservation_contract(owner, settings);
-        general_reset_contract(owner);
-        gif_style_contract(owner);
-        animation_repeat_contract(owner);
-        display_reset_contract(owner);
-        save_copy_policy_contract(owner);
-        gvn_test::background_preferences_contract(owner);
-        gvn_test::zoom_preferences_contract(owner);
-        gvn_test::mask_preferences_contract(owner);
+        const auto contract = [&](const char *name, const auto &run) {
+            std::cerr << "BEGIN " << name << '\n' << std::flush;
+            run();
+            std::cerr << "PASS " << name << '\n' << std::flush;
+        };
+        contract("preservation", [&] { preservation_contract(owner, settings); });
+        contract("general_reset", [&] { general_reset_contract(owner); });
+        contract("gif_style", [&] { gif_style_contract(owner); });
+        contract("animation_repeat", [&] { animation_repeat_contract(owner); });
+        contract("display_reset", [&] { display_reset_contract(owner); });
+        contract("save_copy_policy", [&] { save_copy_policy_contract(owner); });
+        contract("background", [&] { gvn_test::background_preferences_contract(owner); });
+        contract("zoom", [&] { gvn_test::zoom_preferences_contract(owner); });
+        contract("mask", [&] { gvn_test::mask_preferences_contract(owner); });
         std::cout << "],\"preservation_contract\":true,\"general_reset_contract\":true,"
                      "\"general_controls_checked\":12,\"gif_style_contract\":true,\"animation_repeat_"
                      "contract\":true,\"display_reset_contract\":true,\"display_controls_checked\":15,"

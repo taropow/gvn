@@ -1,0 +1,617 @@
+{
+  "date": "2026-12-01",
+  "version": "0.88.0",
+  "build_variant": "未リリースの点検修正を含む検証ビルド",
+  "source_head": "523a1ced2a8ae5b3aa8c1e0d8808532214ebac4f",
+  "executable_sha256": "77db4811f37ba7f043758b00835a00d9723f455bf6e599a6a0e3e13b19caadaf",
+  "environment": {
+    "os": "Windows 11 Pro 10.0.26200",
+    "cpu": "Intel Core i7-10700K",
+    "logical_processors": 16,
+    "physical_memory_bytes": 102975381504,
+    "build": "Visual Studio 2022, x64 Release"
+  },
+  "fixes": [
+    {
+      "id": "settings-stale-write",
+      "problem": "複数起動した古いウィンドウの終了・別項目の適用が新しい設定を上書きする",
+      "resolution": "設定の読込・保存を同一INIのミューテックスで直列化し、前回のローカル値との差分を最新の設定へ統合する。変更のない保存は省略する。",
+      "regressions": 8,
+      "native_process_cases": 3
+    },
+    {
+      "id": "selection-drag-swallows-click",
+      "problem": "範囲選択ドラッグを割り当てたサイドボタンのクリック・ダブルクリックが実行されない",
+      "resolution": "閲覧中の設定ドラッグは移動のしきい値を超えてから開始し、選択ツール使用中の押下動作を保持する。",
+      "regressions": 1,
+      "native_scenario": "08-mouse-all-buttons.gvn"
+    }
+  ],
+  "verification": {
+    "ctest_unique_checks": 86,
+    "ctest_failed": 0,
+    "ctest_latest": {
+      "settings_concurrent_processes": {
+        "passed": true,
+        "seconds": 4.30311,
+        "evidence": "ctest-fixed-critical.xml"
+      },
+      "preferences_responsiveness": {
+        "passed": true,
+        "seconds": 23.3665,
+        "evidence": "ctest-fixed-critical.xml"
+      },
+      "application_contract": {
+        "passed": true,
+        "seconds": 129.274,
+        "evidence": "ctest-fixed-app-final.xml"
+      },
+      "annotations": {
+        "passed": true,
+        "seconds": 0.0745579,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "core": {
+        "passed": true,
+        "seconds": 0.0330159,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "folder_navigation": {
+        "passed": true,
+        "seconds": 4.39715,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "folder_volume_navigation": {
+        "passed": true,
+        "seconds": 0.0494459,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "editing": {
+        "passed": true,
+        "seconds": 0.866306,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "external_application_plan": {
+        "passed": true,
+        "seconds": 0.028805,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "settings": {
+        "passed": true,
+        "seconds": 43.9857,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "display_policy_settings": {
+        "passed": true,
+        "seconds": 4.62965,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "external_application_settings": {
+        "passed": true,
+        "seconds": 1.27264,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "avif_roundtrip": {
+        "passed": true,
+        "seconds": 0.0902319,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "avif_save_dialog": {
+        "passed": true,
+        "seconds": 4.35059,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "animated_original_indices": {
+        "passed": true,
+        "seconds": 0.85891,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "wallpaper_foundation": {
+        "passed": true,
+        "seconds": 0.159356,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "wallpaper_operations": {
+        "passed": true,
+        "seconds": 0.342872,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "codecs": {
+        "passed": true,
+        "seconds": 0.678833,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "webp": {
+        "passed": true,
+        "seconds": 0.237484,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "webp_saving": {
+        "passed": true,
+        "seconds": 0.147008,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "webp_saving_oracle": {
+        "passed": true,
+        "seconds": 0.572198,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "image_metadata": {
+        "passed": true,
+        "seconds": 0.225612,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "gif_behavior": {
+        "passed": true,
+        "seconds": 0.113526,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "save_codecs": {
+        "passed": true,
+        "seconds": 1.02218,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "save_codecs_oracle": {
+        "passed": true,
+        "seconds": 0.713754,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "saving_dependency_integrity": {
+        "passed": true,
+        "seconds": 0.755012,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "bmp_true_color_saving": {
+        "passed": true,
+        "seconds": 0.126537,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "bmp_auto_depth": {
+        "passed": true,
+        "seconds": 0.335817,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "indexed_save_codecs": {
+        "passed": true,
+        "seconds": 1.9351,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "indexed_save_oracle": {
+        "passed": true,
+        "seconds": 2.01441,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "palette_preservation": {
+        "passed": true,
+        "seconds": 2.15383,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "palette_oracle": {
+        "passed": true,
+        "seconds": 2.82952,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "gif_logical_palette": {
+        "passed": true,
+        "seconds": 0.182017,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "palette_editing": {
+        "passed": true,
+        "seconds": 0.0411862,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "color_depth_conversion": {
+        "passed": true,
+        "seconds": 0.153107,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "color_adjustment": {
+        "passed": true,
+        "seconds": 0.159496,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "spatial_filters": {
+        "passed": true,
+        "seconds": 0.0502007,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "archive": {
+        "passed": true,
+        "seconds": 0.080477,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "loader": {
+        "passed": true,
+        "seconds": 0.977339,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "view_rotation": {
+        "passed": true,
+        "seconds": 24.6721,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "comic_composition": {
+        "passed": true,
+        "seconds": 0.247884,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "new_window_protocol": {
+        "passed": true,
+        "seconds": 0.181073,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "selection_foundation": {
+        "passed": true,
+        "seconds": 0.0520396,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "transfer": {
+        "passed": true,
+        "seconds": 0.289799,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "clipboard_isolated": {
+        "passed": true,
+        "seconds": 0.133111,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "ime_associations": {
+        "passed": true,
+        "seconds": 0.193779,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "file_operations": {
+        "passed": true,
+        "seconds": 0.1505,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "file_transfer_ui": {
+        "passed": true,
+        "seconds": 4.01744,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "instance_protocol": {
+        "passed": true,
+        "seconds": 0.0879441,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "selection_rectangle_ui": {
+        "passed": true,
+        "seconds": 1.39072,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "selection_units_ui": {
+        "passed": true,
+        "seconds": 0.6552,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "print_density_reference": {
+        "passed": true,
+        "seconds": 1.31157,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "print_layout_ui": {
+        "passed": true,
+        "seconds": 0.539384,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "image_info_ui": {
+        "passed": true,
+        "seconds": 0.720164,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "resize_ui": {
+        "passed": true,
+        "seconds": 2.01782,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "jump_ui": {
+        "passed": true,
+        "seconds": 1.85968,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "mask_dialog_ui": {
+        "passed": true,
+        "seconds": 1.51398,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "palette_dialog_ui": {
+        "passed": true,
+        "seconds": 1.03174,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "cp_dialog_ui": {
+        "passed": true,
+        "seconds": 1.2342,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "color_depth_dialog_ui": {
+        "passed": true,
+        "seconds": 1.17168,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "color_adjustment_dialog_ui": {
+        "passed": true,
+        "seconds": 1.28724,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "spatial_filter_dialog_ui": {
+        "passed": true,
+        "seconds": 0.948445,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "bitfield_loading_ui": {
+        "passed": true,
+        "seconds": 0.431562,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "brightness_adjustment_ui": {
+        "passed": true,
+        "seconds": 1.06959,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "levels_adjustment_ui": {
+        "passed": true,
+        "seconds": 0.927227,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "color_circle_ui": {
+        "passed": true,
+        "seconds": 0.717991,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "file_associations": {
+        "passed": true,
+        "seconds": 0.206529,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "rendering": {
+        "passed": true,
+        "seconds": 23.8425,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "external_application_processes": {
+        "passed": true,
+        "seconds": 4.13516,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "native_ui": {
+        "passed": true,
+        "seconds": 12.0842,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "paste_save_format_process": {
+        "passed": true,
+        "seconds": 1.84533,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "crop_saved_pixels": {
+        "passed": true,
+        "seconds": 1.77528,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "save_extension_process": {
+        "passed": true,
+        "seconds": 14.2276,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "instance_processes": {
+        "passed": true,
+        "seconds": 2.84975,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "new_window_processes": {
+        "passed": true,
+        "seconds": 2.62654,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "reopen_processes": {
+        "passed": true,
+        "seconds": 3.51061,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "window_startup_processes": {
+        "passed": true,
+        "seconds": 17.1981,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "slideshow_processes": {
+        "passed": true,
+        "seconds": 5.96373,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "zoom_processes": {
+        "passed": true,
+        "seconds": 25.7911,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "mask_dialog_processes": {
+        "passed": true,
+        "seconds": 3.69288,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "specification_traceability": {
+        "passed": true,
+        "seconds": 0.411958,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "native_autopilot": {
+        "passed": true,
+        "seconds": 624.83,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "save_dialog_oracle": {
+        "passed": true,
+        "seconds": 0.819612,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "palette_native_oracle": {
+        "passed": true,
+        "seconds": 0.447889,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "settings_traceability": {
+        "passed": true,
+        "seconds": 0.39766,
+        "evidence": "ctest-fixed-rest.xml"
+      },
+      "prompt_metadata_and_dialog": {
+        "passed": true,
+        "seconds": 6.14897,
+        "evidence": "ctest-fixed-rest.xml"
+      }
+    },
+    "application_cases": 308,
+    "application_failures": 0,
+    "native_scenarios": 103,
+    "native_operations": 12428,
+    "native_captures": 333,
+    "native_executable_sha256": "95cb8b9949ea1b95040abfb2f7d958a42bc7801ef8a1db57cf9428f82c20a407",
+    "reference_feature_rows": 174,
+    "reference_setting_rows": 191
+  },
+  "baseline": {
+    "ctest_checks": 85,
+    "ctest_passed": 76,
+    "ctest_failed": 9,
+    "native_scenarios": 103,
+    "native_failed": 17,
+    "application_was_truncated_by_240_second_timeout": true
+  },
+  "performance": {
+    "method": "人工素材・専用非対話デスクトップ。1プロセスの時間は3回の中央値。内部計測の画像採用と初回Direct2D EndDrawまでで、プロセス生成・OLE初期化・DWM提示を含まない。OSファイルキャッシュは消去しない。既定Linear・1080×760。",
+    "cohorts": 60,
+    "owned_profile_processes": 171,
+    "single_instance": [
+      {
+        "asset": "jpeg-4k",
+        "description": "JPEG 3840×2160（ノイズ写真系）",
+        "samples": 3,
+        "display_ready_median_ms": 481,
+        "first_draw_median_ms": 189.723,
+        "peak_commit_max_mib": 51.453125,
+        "retained_private_median_mib": 45.03125
+      },
+      {
+        "asset": "alpha-4k",
+        "description": "透過PNG 3840×2160（格子）",
+        "samples": 3,
+        "display_ready_median_ms": 346,
+        "first_draw_median_ms": 226,
+        "peak_commit_max_mib": 44.95703125,
+        "retained_private_median_mib": 44.94140625
+      },
+      {
+        "asset": "alpha-8k",
+        "description": "透過PNG 7680×4320（格子）",
+        "samples": 3,
+        "display_ready_median_ms": 816,
+        "first_draw_median_ms": 612.14,
+        "peak_commit_max_mib": 140.140625,
+        "retained_private_median_mib": 140.125
+      },
+      {
+        "asset": "psd16-4k",
+        "description": "16bit PSD 3840×2160",
+        "samples": 3,
+        "display_ready_median_ms": 517,
+        "first_draw_median_ms": 206.762,
+        "peak_commit_max_mib": 113.40234375,
+        "retained_private_median_mib": 44.88671875
+      },
+      {
+        "asset": "gif-48",
+        "description": "GIF 1024×1024・48コマ",
+        "samples": 3,
+        "display_ready_median_ms": 1321,
+        "first_draw_median_ms": 70.338,
+        "peak_commit_max_mib": 203.57421875,
+        "retained_private_median_mib": 203.546875
+      },
+      {
+        "asset": "apng-48",
+        "description": "APNG 1024×1024・48コマ",
+        "samples": 3,
+        "display_ready_median_ms": 1448,
+        "first_draw_median_ms": 74.1328,
+        "peak_commit_max_mib": 211.36328125,
+        "retained_private_median_mib": 203.1640625
+      },
+      {
+        "asset": "webp-4k",
+        "description": "可逆WebP 3840×2160（格子）",
+        "samples": 3,
+        "display_ready_median_ms": 318,
+        "first_draw_median_ms": 173.841,
+        "peak_commit_max_mib": 66.109375,
+        "retained_private_median_mib": 44.8984375
+      },
+      {
+        "asset": "avif-4k",
+        "description": "AVIF 3840×2160（ノイズ写真系）",
+        "samples": 3,
+        "display_ready_median_ms": 754,
+        "first_draw_median_ms": 168.786,
+        "peak_commit_max_mib": 274.87109375,
+        "retained_private_median_mib": 44.0625
+      },
+      {
+        "asset": "svg-4k",
+        "description": "SVG 3840×2160・5,184矩形",
+        "samples": 3,
+        "display_ready_median_ms": 1002,
+        "first_draw_median_ms": 86.3036,
+        "peak_commit_max_mib": 49.1015625,
+        "retained_private_median_mib": 49.08203125
+      }
+    ],
+    "idle": {
+      "seconds": 5.070327299996279,
+      "cpu_percent_one_logical_core": 0.0,
+      "ui_ping_p95_ms": 1.1027000000467524,
+      "preferences_opens": 31,
+      "preferences_median_ms": 169.66330001014285,
+      "gdi_growth": 0,
+      "user_growth": 0,
+      "private_growth_bytes": 0
+    },
+    "clipboard": {
+      "width": 3840,
+      "height": 2160,
+      "samples": 3,
+      "copy_preparation_median_ms": 1080.17,
+      "rgba_equal": true,
+      "origin_equal": true,
+      "executable_sha256": "c94ed067389256e26d259bcfd0badc0c0fc1f0393c712f662b86d58704cf969a"
+    },
+    "render": {
+      "cases": 24,
+      "samples": 120,
+      "source_conversion_cache_bytes_observed": 0,
+      "executable_sha256": "408bd94ee0b658a818c6c980a6c9ca3405734e90ad3f476b99c239fbde06fc75"
+    },
+    "software_rendering": true
+  },
+  "preservation": {
+    "settings_unchanged": true,
+    "preexisting_readme_unchanged": true,
+    "original_viewers_still_running": true,
+    "original_viewer_count": 4,
+    "installed_exe_replaced": false
+  },
+  "limitations": [
+    "実モニターへの提示遅延、実GPU、長時間運用、外部ソフトとの実貼り付け・物理印刷は今回の計測範囲外。",
+    "アニメーション保存は表示中のコマ。WebP 2とアニメーションAVIFは未対応。",
+    "ICCプロファイル本体の保存時保持は未対応。対応メタデータは有無・サイズ等の情報。"
+  ],
+  "raw_evidence": {
+    "baseline_ctest": ".cache/health-audit-20261201/ctest-baseline.xml",
+    "critical_checks": ".cache/health-audit-20261201/ctest-fixed-critical.xml",
+    "final_application": ".cache/health-audit-20261201/ctest-fixed-app-final.xml",
+    "remaining_checks": ".cache/health-audit-20261201/ctest-fixed-rest.xml",
+    "native": ".cache/autopilot/run-20261201T053618-4e0efad4/summary.json",
+    "profiles": ".cache/health-audit-20261201/final-profiles/run-06d161a42aa642bc925757a996ad1231/summary.json",
+    "extended_profiles": ".cache/health-audit-20261201/extended-profiles/run-9eb6ebcfb3e846aba46965ebb7f2994d/summary.json"
+  }
+}

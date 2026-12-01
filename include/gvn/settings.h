@@ -14,7 +14,9 @@
 #include "selection_units.h"
 #include <windows.h>
 #include <array>
+#include <map>
 namespace gvn {
+namespace detail { struct SettingsPersistence; }
 struct Binding {
     UINT command;
     std::wstring key;
@@ -183,6 +185,12 @@ struct Settings {
     // Validates the whole proposed map, including aliases and cross-command conflicts.
     void set_keys(UINT command, const std::vector<std::wstring> &keys);
     std::wstring first_key(UINT command) const;
+  private:
+    using Sections = std::map<std::wstring, std::map<std::wstring, std::wstring>>;
+    Sections serialized_sections(bool validate = true) const;
+    // Dialog proposals and temporary save copies belong to the same window.
+    // A separate load gets a separate baseline, even for the same INI path.
+    mutable std::shared_ptr<detail::SettingsPersistence> persistence;
 };
 std::filesystem::path settings_path();
 } // namespace gvn

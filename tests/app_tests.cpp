@@ -2092,7 +2092,7 @@ struct AppAudit {
         open(fixture(L"alpha.png"));command(Info);CHECK(notices.back().find(L"未指定のため72 DPI")!=std::wstring::npos);
     }
     void native_controls_and_menu() {
-        CHECK(SendMessageW(app.toolbar.hwnd, TB_BUTTONCOUNT, 0, 0) == 28);
+        CHECK(SendMessageW(app.toolbar.hwnd, TB_BUTTONCOUNT, 0, 0) == 29);
         CHECK(!SendMessageW(app.toolbar.hwnd, TB_ISBUTTONENABLED, Save, 0));
         CHECK(!GetMenu(app.hwnd));
         paths.push_back(fixture(L"alpha.png"));
@@ -4547,6 +4547,31 @@ struct AppAudit {
         app.message(WM_CANCELMODE, 0, 0);
         CHECK(!app.mouse_buttons && !app.active_drag_button && !app.panning && GetCapture() != app.hwnd);
     }
+    void mouse_selection_drag_preserves_same_button_click_and_double_click() {
+        using G = MouseGesture;
+        open(fixture(L"display-alpha.png"));
+        const auto source = app.image;
+        app.settings.mouse.assign(G::X2Click, 0, 0, Checker);
+        app.settings.mouse.assign(G::X2Double, 0, 0, Nearest);
+        app.settings.mouse.assign(G::X2Drag, 0, 0, MouseSelect);
+        app.settings.mouse.drag_threshold = 5;
+        const auto at = [&](int x, int y) { return MAKELPARAM(x, app.top + y); };
+        const bool checker = app.settings.checker, nearest = app.checked(Nearest);
+        app.message(WM_XBUTTONDOWN, MAKEWPARAM(MK_XBUTTON2, XBUTTON2), at(60, 60));
+        CHECK(!app.selecting && app.selection.empty());
+        app.message(WM_MOUSEMOVE, MK_XBUTTON2, at(62, 60));
+        app.message(WM_XBUTTONUP, MAKEWPARAM(0, XBUTTON2), at(62, 60));
+        CHECK(app.settings.checker != checker && app.selection.empty() && !app.mouse_buttons);
+        app.message(WM_XBUTTONDBLCLK, MAKEWPARAM(MK_XBUTTON2, XBUTTON2), at(60, 60));
+        app.message(WM_XBUTTONUP, MAKEWPARAM(0, XBUTTON2), at(60, 60));
+        CHECK(app.checked(Nearest) != nearest && app.settings.checker != checker && app.selection.empty());
+        app.message(WM_XBUTTONDOWN, MAKEWPARAM(MK_XBUTTON2, XBUTTON2), at(60, 60));
+        app.message(WM_MOUSEMOVE, MK_XBUTTON2, at(140, 100));
+        CHECK(app.selecting && app.active_drag_button == 5);
+        app.message(WM_XBUTTONUP, MAKEWPARAM(0, XBUTTON2), at(140, 100));
+        CHECK(!app.selection.empty() && !app.mouse_buttons && !app.active_drag_button &&
+              GetCapture() != app.hwnd && app.settings.checker != checker && app.image == source && !app.modified);
+    }
     void mouse_chords_wheel_double_click_nonclient_and_activation() {
         using G = MouseGesture;
         for (int i = 1; i <= 3; ++i)
@@ -5710,6 +5735,7 @@ struct AppAudit {
         CHECK(EqualRect(&full_bounds, &monitor));
     }
     void captionless_control_drag_respects_customization_and_cleans_capture() {
+        clipboard_text(L""); // A plain empty-canvas click must not paste a previous case's image.
         unsigned requests{};
         const SUBCLASSPROC probe = [](HWND window, UINT message, WPARAM hit, LPARAM point, UINT_PTR,
                                       DWORD_PTR data) -> LRESULT {
@@ -6512,10 +6538,11 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
         answers.push_back(IDOK);
         command(FlipH);
         command(Undo);
-        CHECK(app.image->animated() && app.undo_image && !app.undo_image->animated() && answers.empty());
+        CHECK(app.image->animated() && !app.undo_image && app.redo_history.size() == 1 &&
+              !app.redo_history.back().image->animated() && answers.empty());
         app.player.seek(1);
         app.selection = {1, 1, 2, 2};
-        const auto image = app.image, undo = app.undo_image;
+        const auto image = app.image, undo = app.undo_image, redo = app.redo_history.back().image;
         const auto pixels = image->frames[app.player.frame].pixels;
         const auto frame = app.player.frame; const auto playing = app.player.playing;
         const bool modified = app.modified;
@@ -6525,7 +6552,7 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
               app.player.frame == frame && app.player.playing == playing &&
               app.selection.x == 1 && app.selection.y == 1 && app.selection.w == 2 && app.selection.h == 2 &&
               app.image->frames[frame].pixels == pixels);
-        command(Undo); CHECK(app.image == undo);
+        command(Redo); CHECK(app.image == redo);
     }
     // END slideshow-window reference contracts.
     // BEGIN startup-default reference contracts.
@@ -6965,7 +6992,9 @@ void background_changes_preserve_image_animation_copy_save_and_ole() {
     void color_depth_animation_confirm_current_frame_alpha_and_undo_keep_original_animation() {
         app.settings.save_as_retarget=false;
         open(fixture(L"disposal.gif"));const auto original=app.image;app.player.seek(1);app.player.playing=true;const auto expected=original->frames[1].pixels;const auto undo=app.undo_image;
-        unsigned opened{};bool cancel=true;app.dialogs.color_depth=[&](HWND,unsigned,std::optional<Rgb16Layout>,bool,const ColorDepthDialog::Current &current)->std::optional<ColorDepthChoice>{++opened;CHECK(current()&&!app.player.playing);if(cancel)return {};return ColorDepthChoice{ColorDepth::Indexed8,false};};
+        // RGB555 changes the representation of every GIF frame; primary colors
+        // remain exact, so this tests frame extraction rather than a same-depth no-op.
+        unsigned opened{};bool cancel=true;app.dialogs.color_depth=[&](HWND,unsigned,std::optional<Rgb16Layout>,bool,const ColorDepthDialog::Current &current)->std::optional<ColorDepthChoice>{++opened;CHECK(current()&&!app.player.playing);if(cancel)return {};return ColorDepthChoice{ColorDepth::Rgb555,false};};
         answers.push_back(IDCANCEL);command(ConvertColorDepth);CHECK(opened==0&&app.image==original&&app.player.frame==1&&app.player.playing);
         answers.push_back(IDOK);command(ConvertColorDepth);CHECK(opened==1&&app.image==original&&app.undo_image==undo&&app.player.frame==1&&app.player.playing&&app.settings.color_depth_dither);
         cancel=false;answers.push_back(IDOK);command(ConvertColorDepth);CHECK(opened==2&&app.image!=original&&!app.image->animated()&&app.image->path.empty()&&app.modified&&app.undo_image==original);
@@ -7651,6 +7680,7 @@ APP_TEST(skip_and_slideshow_advance_without_wrap)
 APP_TEST(zip_date_sort_and_close_settings)
 APP_TEST(customization_changes_real_paste_undo_and_shortcut_dispatch)
 APP_TEST(mouse_click_drag_select_zoom_and_capture_cancel)
+APP_TEST(mouse_selection_drag_preserves_same_button_click_and_double_click)
 APP_TEST(mouse_chords_wheel_double_click_nonclient_and_activation)
 APP_TEST(mouse_hover_scroll_and_ole_drag_path)
 LEGACY_WIDE_TEST(configurable_scroll_fit_read_random_and_popups)

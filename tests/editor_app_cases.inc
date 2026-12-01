@@ -182,6 +182,13 @@
     void live_resize_restores_quality_preserves_document_and_removes_empty_toolbar_row(){
         ShowWindow(app.hwnd,SW_SHOWNOACTIVATE);app.settings.confirm_unsaved=false;command(DisplayUnchanged);
         app.replace(new_image(1600,1200),false,true);app.clear_undo();const auto original=app.image;const auto rgba=original->frames[0].pixels;
+        const auto await_sample=[&]{
+            const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+            do{CHECK(SUCCEEDED(app.render_scene()));pump();
+                if(app.renderer.sample_current(original.get(),0,app.view))return;
+                CHECK(std::chrono::steady_clock::now()<deadline);Sleep(1);
+            }while(true);
+        };
         app.settings.display_down=app.settings.display_up=DisplayLanczos3;command(FitImage);app.update();
         for(int width:{1300,480,520,1300}){
             SetWindowPos(app.hwnd,nullptr,0,0,width,850,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);app.layout();app.update();
@@ -191,12 +198,12 @@
             CHECK(app.toolbar.height()>=bottom&&app.toolbar.height()-bottom<=MulDiv(6,GetDpiForWindow(app.hwnd),96));
             if(width==1300)CHECK(app.toolbar.height()<=MulDiv(ui_button_size(app.toolbar.large_buttons())+2,GetDpiForWindow(app.hwnd),96));
         }
-        CHECK(SUCCEEDED(app.render_scene())&&app.renderer.sample_current(original.get(),0,app.view));
+        await_sample();CHECK(app.renderer.sample_current(original.get(),0,app.view));
         app.message(WM_ENTERSIZEMOVE,0,0);
         for(int n=0;n<4;++n){SetWindowPos(app.hwnd,nullptr,0,0,1000+n*20,700+n*15,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
             CHECK(SUCCEEDED(app.render_scene())&&app.renderer.resizing&&app.renderer.filter(app.view)==DisplayLinear);
             CHECK(app.renderer.sample_bytes()>0&&app.renderer.source_bytes()==0);}
-        app.message(WM_EXITSIZEMOVE,0,0);CHECK(SUCCEEDED(app.render_scene()));
+        app.message(WM_EXITSIZEMOVE,0,0);await_sample();
         CHECK(!app.renderer.resizing&&app.renderer.filter(app.view)==DisplayLanczos3&&app.renderer.sample_current(original.get(),0,app.view)&&app.renderer.source_bytes()==0);
         command(ToolPen);app.layout();app.update();app.layout();int changes{};
         auto field=app.editor_chrome.control(editor_id::Width);

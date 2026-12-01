@@ -8,7 +8,7 @@ Windows 10/11 x64用の軽量な画像ビューアです。C++20・Win32・Direc
 
 リポジトリには[配布用EXE](portable/GVN.exe)と必要な同梱ファイルを`portable/`に含めています。リポジトリのZIPをダウンロードした場合は、`portable`フォルダー内の`GVN.exe`を起動してください。
 
-配布版は **0.88.0** です。配布ZIP `GVN-0.88.0.zip` を受け取った場合は、全体を展開して `GVN.exe` を起動してください。インストーラー、Python、開発ツール、追加プラグインは不要です。
+配布版は **0.88.1** です。配布ZIP `GVN-0.88.1.zip` を受け取った場合は、全体を展開して `GVN.exe` を起動してください。インストーラー、Python、開発ツール、追加プラグインは不要です。
 
 画像をウィンドウへドロップするか、Ctrl+Oで開けます。操作説明はF1またはツールバーの「？」で開きます。[操作説明を読む](docs/gvn-manual.md)。
 
@@ -29,7 +29,9 @@ PSDは保存済みの合成画像を表示します。対応する色モード�
 
 ## 開発・ビルド
 
-Visual Studio Build Tools 2022の「C++によるデスクトップ開発」、CMake、Python、Rust（MSVC x64、1.86以降）を使用します。C/C++の依存ライブラリは`third_party`に同梱しています。SVGの描画ライブラリはCargoで取得し、`src/svg_renderer/Cargo.lock`に固定した版を本体へ静的リンクします。
+Visual Studio Build Tools 2022の「C++によるデスクトップ開発」、CMake、Python、Rust（MSVC x64、1.86以降）を使用します。AVIF用のlibaomをビルドするには、NASM（またはYasm）とPerlも必要です。ビルドを実行するシェルの `PATH` から `nasm`（または `yasm`）と `perl` を実行できる状態にしてください。
+
+PNG・JPEGなどの依存ライブラリは `third_party` に同梱しています。AVIF用のlibavifとlibaomは、CMakeが固定バージョンのソースを取得します。SVGの描画ライブラリはCargoで取得し、`src/svg_renderer/Cargo.lock` に固定した版を本体へ静的リンクします。
 
 ```powershell
 powershell -NoProfile -File tools/build.ps1

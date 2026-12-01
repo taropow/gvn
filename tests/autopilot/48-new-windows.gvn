@@ -25,7 +25,7 @@ expect	modified	false
 pixel_copy
 settings
 tab	Keys
-expect	key_functions	238
+expect	key_functions	271
 function	NewWindowFile
 expect	key_slots	0
 function	NewWindowPaste

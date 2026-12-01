@@ -36,7 +36,7 @@ info_close
 command	Undo
 expect	dpi_x	72
 expect	modified	false
-command	Undo
+command	Redo
 expect	dpi_x	100
 command	Canvas
 canvas_set	Unit	2

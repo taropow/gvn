@@ -14,6 +14,7 @@ set	IgnoreActivation	true
 set	SlowWheel	false
 snapshot	mouse-options.png
 tab	MouseCustom
+mouse_assign	WheelUp	1	0	ScrollUp
 mouse_assign	LeftClick	0	0	FlipH
 mouse_assign	RightClick	0	0	MouseNone
 mouse_assign	LeftClick	2	0	Next

@@ -1,0 +1,216 @@
+{
+  "date": "2026-12-01",
+  "version": "0.88.1",
+  "configuration": "Visual Studio 2022, x64 Release",
+  "source_base_commit": "523a1ced2a8ae5b3aa8c1e0d8808532214ebac4f",
+  "executable_sha256": {
+    "GVN.exe": "e636b547f4ee4bb960c828a3214f737095bab47fb243f180fcc0bcd1af95c470",
+    "gvn_app_tests.exe": "940bb33c53fa38c616faf74e3dcd2bb3f6035a237d76564a1a7860ef31dcd2b7",
+    "gvn_autopilot.exe": "b18a9f235e7aa61253c735800950bf7465db09c47fd9dc4af85869eddfa5214d"
+  },
+  "production_source_sha256": {
+    "include/gvn/settings.h": "cd6a83da9aa48f0a3201df0ac8b43b9385ef331c021f83d701d14dfe88dbb955",
+    "src/settings.cpp": "3e67a614fb04788350fd043cf87ccc153f02a348e4a5abc0102bd6d5d73c0551",
+    "src/settings_persistence.h": "2a6e435acbb2fff712ab1739a130463e0da3de025e72d7101ab28202a61652db",
+    "src/viewer.cpp": "3773fab79ab42cb531e0b13ddb3be82c09f88a0efdd828efa2cdcccdb89bb283"
+  },
+  "production_sources_match_full_health_audit": true,
+  "prior_full_health_audit": {
+    "report": "2026-12-01-health-audit.json",
+    "build_variant": "0.88.0 + 点検修正（0.88.1と同じ製品ソース）",
+    "executable_sha256": "77db4811f37ba7f043758b00835a00d9723f455bf6e599a6a0e3e13b19caadaf",
+    "ctest_groups": 86,
+    "application_cases": 308,
+    "native_scenarios": 103,
+    "native_steps": 12428,
+    "native_captures": 333,
+    "performance_processes": 171,
+    "note": "バージョン更新前の検証ビルドの結果。下記は0.88.1で再実行した確認。"
+  },
+  "release_verification": {
+    "ctest": [
+      {
+        "name": "settings_concurrent_processes",
+        "passed": true,
+        "seconds": 4.2228
+      },
+      {
+        "name": "application_contract",
+        "passed": true,
+        "seconds": 129.322
+      }
+    ],
+    "application_contract": {
+      "report": "0.88.1-contract.json",
+      "cases": 308,
+      "failures": 0
+    },
+    "native_ui": {
+      "method": "GVN in-process native UI autopilot; private window station/clipboard; no ComputerUse, Sky, global input or external app handles; private-desktop cursor position supplied by scenarios",
+      "executable_sha256": "b18a9f235e7aa61253c735800950bf7465db09c47fd9dc4af85869eddfa5214d",
+      "runner_sha256": "17d90103b931037c9259147817a4b0dde863deb3bf09a041edab68e1dfab311e",
+      "scenarios": [
+        {
+          "name": "68-about-version.gvn",
+          "scenario_sha256": "828b19bc9b36eba6a7c739c8c5374452b9c3841f71993daad36fa4cffe99f07b",
+          "passed": true,
+          "steps": 54,
+          "captures": [
+            {
+              "name": "about-animation.png",
+              "kind": "about_snapshot",
+              "size": [
+                339,
+                192
+              ],
+              "sha256": "bc397abdd893970cdbaba73ab28180eca150d0bf03bd4f01c5a63f9299f2b89a"
+            },
+            {
+              "name": "about-empty.png",
+              "kind": "about_snapshot",
+              "size": [
+                339,
+                192
+              ],
+              "sha256": "bc397abdd893970cdbaba73ab28180eca150d0bf03bd4f01c5a63f9299f2b89a"
+            }
+          ]
+        },
+        {
+          "name": "08-mouse-all-buttons.gvn",
+          "scenario_sha256": "045a4d3fd29a009c8c3effe2157f172e2745fa07798b14ff006d6861d06398c3",
+          "passed": true,
+          "steps": 158,
+          "captures": [
+            {
+              "name": "all-buttons.png",
+              "kind": "snapshot",
+              "size": [
+                1000,
+                720
+              ],
+              "sha256": "0c260d1da91e8fdee933ccf6223fc073110e2053b19b253ae53ea0fb2c6bcd38"
+            },
+            {
+              "name": "mouse-reset.png",
+              "kind": "snapshot",
+              "size": [
+                760,
+                570
+              ],
+              "sha256": "0e1bb6f94bcd53715c5a95e347b1f52ff9f7d24857eed3d5d0833596687fd013"
+            }
+          ]
+        }
+      ],
+      "passed": true
+    },
+    "packaged_executable_smoke": {
+      "executable_sha256": "e636b547f4ee4bb960c828a3214f737095bab47fb243f180fcc0bcd1af95c470",
+      "private_station": true,
+      "passed_checks": [
+        "native window/render display-alpha.png",
+        "native window/render psd-16-3.psd",
+        "native window/render disposal.gif",
+        "native window/render blend.apng",
+        "native window/render excluded.png",
+        "native window/render images.zip",
+        "native window/render webp/alpha.webp",
+        "native window/render webp/animation.webp",
+        "native window/render webp/exif-6.webp",
+        "ZIP directory and member reads skip unrelated files",
+        "native SVG open and render",
+        "missing image error",
+        "Unicode path with spaces",
+        "separate load-adoption and initial Direct2D draw timing",
+        "empty initial checker rendering and phase timing",
+        "camera-sized JPEG with EXIF rotation"
+      ]
+    },
+    "packaged_executable_settings_concurrency": {
+      "executable_sha256": "e636b547f4ee4bb960c828a3214f737095bab47fb243f180fcc0bcd1af95c470",
+      "tool_sha256": "20cbb003fdd5022dadd49252c2e43628ce5225bfa576478faa31e9bc3b4b2573",
+      "private_station": true,
+      "cases": [
+        {
+          "name": "unchanged_instance_closed_last",
+          "passed": true
+        },
+        {
+          "name": "unrelated_preference_apply",
+          "passed": true
+        },
+        {
+          "name": "changed_instance_closed_last",
+          "passed": true
+        }
+      ],
+      "user_settings_unchanged": true
+    },
+    "installed_executable_smoke": {
+      "passed": true,
+      "native_render": true,
+      "width": 512,
+      "height": 384,
+      "frames": 1
+    },
+    "documentation_traceability": {
+      "feature_rows": 174,
+      "settings_rows": 191,
+      "passed": true
+    },
+    "daily_updater": {
+      "windows_powershell_5_1_parse": true,
+      "windows_powershell_5_1_install": true,
+      "script_sha256": "88c3b47306a3807a9b65828947667e98c9b3af24248be55558758610af9249ab",
+      "fix": "日本語を含むUTF-8スクリプトにBOMを付け、Windows PowerShell 5.1での誤読を防止"
+    }
+  },
+  "distribution": {
+    "directory": "dist/GVN-0.88.1",
+    "zip": "dist/GVN-0.88.1.zip",
+    "zip_sha256": "4980b7e5d25fa99c4ab10527b6f8e6e070b2858679bea2cec7b1b09a22893b6e",
+    "zip_bytes": 7812502,
+    "file_count": 21,
+    "all_zip_contents_match_package": true,
+    "all_portable_contents_match_package": true,
+    "excluded_local_settings_debug_files": true,
+    "files_sha256": {
+      "app.ico": "e3e9e63a84cbfa49a714d9fd70c6a50783e24943b7cfe9588ba9b085129b7f00",
+      "gvn-manual.md": "94ba35eee04b793997df171a4b89db2470670630dd6440c92662f6f238429603",
+      "GVN.exe": "e636b547f4ee4bb960c828a3214f737095bab47fb243f180fcc0bcd1af95c470",
+      "SHA256.txt": "5739250b8fc146027078f8ed128eb993dcc647e9b53d667ed66d0ec2fedd7481",
+      "はじめに.txt": "c1055b55e0397d30f243b4c8f8240868b29d4804fc8835f62ec7f0634687757d",
+      "licenses/avif-notices.txt": "e948cea7743f899d50943ff4504e58d286f274d273df0ebde48b1eff0968aec5",
+      "licenses/giflib-notices.txt": "b197ed4382f51ed7cc7566a3f61cedd3574a3940354957b3ee19edfdd0f1c084",
+      "licenses/giflib.txt": "ed5d90cb4a041bddad679470a071302ab05ae5d0ec2cf8f9c97ad7b2708751e6",
+      "licenses/libjpeg-IJG.txt": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6",
+      "licenses/libjpeg-turbo.txt": "ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579",
+      "licenses/libplum.txt": "88d9b4eb60579c191ec391ca04c16130572d7eedc4a86daa58bf28c6e14c9bcd",
+      "licenses/libpng.txt": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+      "licenses/libwebp-authors.txt": "f251be89fd442bd9d701360730aea163cc8e2076ff03528f59267dc2c4f8b60a",
+      "licenses/libwebp-patents.txt": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c",
+      "licenses/libwebp.txt": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+      "licenses/manifest.json": "67b670ce195976ed80c1c977bf21045408aa373f4a37941bfaf1dfc7446b8a41",
+      "licenses/miniz.txt": "0115478d567121238cf6cc1c0c361926cf07a49d9e4c9e66da97fac6a01646b3",
+      "licenses/picojson.txt": "5585fe141cc7bb08c953f3859db608852968d0bbc625b9b6d95c0bd6349bacb6",
+      "licenses/psd_sdk.txt": "dfd77e2b345fbde6935cc3fa5c62f0c29d832fae1534cde1b372a00f1256a63e",
+      "licenses/resvg-notices.txt": "5b46298916bed6cb80c3cca025045f9c90c3045e0b783f3d1a5f74afd017dbcb",
+      "licenses/zlib.txt": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2"
+    }
+  },
+  "daily_installation": {
+    "path": "app/gvd.exe",
+    "version": "0.88.1",
+    "sha256": "e636b547f4ee4bb960c828a3214f737095bab47fb243f180fcc0bcd1af95c470",
+    "build_package_portable_installed_executables_match": true,
+    "manual_matches_package": true,
+    "old_daily_executable_backup_verified": true,
+    "old_portable_executable_backup_verified": true,
+    "preserved_running_window_count": 4,
+    "all_original_processes_still_running": true,
+    "user_settings_unchanged": true,
+    "activation": "既存の4ウィンドウは旧版のまま維持。次回起動から0.88.1。設定修正を使う前に旧版の全ウィンドウを閉じる。"
+  },
+  "limits": "全103画面シナリオと性能測定は同じ製品ソースの点検ビルドで実施。0.88.1では上記範囲を再確認。実GPU・実モニターの提示遅延、長時間運用、外部アプリへの貼り付け、物理印刷は総点検の範囲外。"
+}

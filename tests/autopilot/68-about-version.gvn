@@ -3,7 +3,7 @@ expect	has_image	false
 menu	About
 expect	about_open	true
 about_expect	GVN Image Viewer
-about_expect	バージョン 0.41.0
+about_expect	バージョン 0.88.1
 about_expect	licenses
 about_snapshot	about-empty.png
 about_close
@@ -28,7 +28,7 @@ expect_same	original	true
 pixel_copy
 settings
 tab	Keys
-expect	key_functions	238
+expect	key_functions	271
 function	About
 set	KeyEdit	Ctrl+Alt+V
 click	KeyAdd
@@ -37,7 +37,7 @@ persisted
 expect_binding	About	Ctrl+Alt+V
 key	Ctrl+Alt+V
 expect	about_open	true
-about_expect	バージョン 0.41.0
+about_expect	バージョン 0.88.1
 about_close
 open	${fixtures}/disposal.gif
 wait
@@ -46,7 +46,7 @@ command	FrameNext
 remember	frame
 expect	playing	false
 menu	About
-about_expect	バージョン 0.41.0
+about_expect	バージョン 0.88.1
 about_snapshot	about-animation.png
 about_close
 expect_same	frame	true

@@ -55,7 +55,7 @@ expect_menu_enabled	WallpaperDelete	false
 expect_same	original	true
 settings
 tab	Keys
-expect	key_functions	238
+expect	key_functions	271
 function	WallpaperCenter
 function	WallpaperTile
 function	WallpaperStretch

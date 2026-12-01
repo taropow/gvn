@@ -48,8 +48,9 @@ expect	selection_h	49
 snapshot	meko-selected.png
 command	ClearSelection
 native_command	Canvas
-prompt_text	1536, 1536
-prompt_accept
+canvas_set	Width	1536
+canvas_set	Height	1536
+canvas_click	OK
 remember	oversized
 menu	MekoForward
 expect	error_count	1

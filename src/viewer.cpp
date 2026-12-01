@@ -3879,7 +3879,7 @@ class App {
         press.empty_paste = button == 0 && !image && !loading && !double_click && !press.held &&
                             !press.modifiers && point.x >= 0 && point.x < view.width;
         const auto action = drag_action(button, press);
-        if(image&&action==MouseSelect){
+        if(image&&action==MouseSelect&&selection_active()){
             const auto pixel=image_point(point);
             if(button==0&&!press.held&&!press.modifiers&&!double_click&&!polygon_drawing&&selection.contains(pixel.x,pixel.y)){
                 press.selection_move_pending=true;SetCapture(hwnd);return;
@@ -4044,6 +4044,14 @@ class App {
                 const auto action = drag_action(button, press);
                 if (!image || action == MouseNone)
                     continue;
+                // A configured selection drag must not swallow this button's
+                // click/double-click before the drag threshold is crossed.
+                if (action == MouseSelect) {
+                    const auto origin = press.origin;
+                    start_selection(button, origin, flags, false);
+                    pointer_move(point, flags);
+                    return;
+                }
                 active_drag_button = button + 1;
                 active_drag_action = action;
                 last = zoom_anchor = press.origin;

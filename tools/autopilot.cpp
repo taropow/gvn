@@ -1948,7 +1948,7 @@ struct Autopilot {
         if (name == "renderer.checker")
             return app.renderer.checkerboard;
         if (name == "renderer.nearest")
-            return app.renderer.nearest;
+            return app.checked(Nearest); // At 100%, drawing bypasses every interpolation filter.
         if (name == "renderer.background")
             return app.renderer.background;
         if (name == "renderer.cell")

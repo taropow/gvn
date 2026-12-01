@@ -21,7 +21,7 @@ menu	CopyShortPath
 expect_clipboard_text	${output}/Reference folder 日本語 space/many.parts_日本語 image.png	short
 settings
 tab	Keys
-expect	key_functions	238
+expect	key_functions	271
 function	CopyShortPath
 expect	key_slots	0
 function	CopyFolderName

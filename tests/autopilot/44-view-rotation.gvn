@@ -346,7 +346,7 @@ expect_menu_checked	ViewRotateHalf	true
 snapshot	rotation-square-half.png
 settings
 tab	Keys
-expect	key_functions	238
+expect	key_functions	271
 function	ViewRotateNone
 expect	key_slots	0
 function	ViewRotateLeft

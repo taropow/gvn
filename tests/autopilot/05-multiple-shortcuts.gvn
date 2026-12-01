@@ -1,6 +1,6 @@
 settings
 tab	Keys
-expect	key_functions	238
+expect	key_functions	271
 function	PreviousAdjacentFolder
 expect	key_slots	0
 function	NextAdjacentFolder

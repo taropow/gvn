@@ -50,9 +50,8 @@ for i,(row,reference) in enumerate(zip(rows,source_rows),1):
 
 counts=Counter(row['status'] for row in rows)
 version=re.search(r'project\(GVN VERSION ([\d.]+) ',(ROOT/'CMakeLists.txt').read_text()).group(1)
-as_of=report.get('as_of','2026年10月20日')
 lines=['# MassiGra機能とGVNの対応表','',
-f'{as_of}、GVN {version}の機能照合。174行はサブメニュー見出しを含む。各行を個別に確認した[監査台帳](gvn-feature-audit.json)から生成し、カテゴリ単位で実装済みを推定しない。設定の詳細は[設定対応表](gvn-settings-matrix.md)で別に管理する。','',
+f'GVN {version}の機能照合。実行日と対象ビルドは下記の検証記録で確認する。174行はサブメニュー見出しを含む。各行を個別に確認した[監査台帳](gvn-feature-audit.json)から生成し、カテゴリ単位で実装済みを推定しない。設定の詳細は[設定対応表](gvn-settings-matrix.md)で別に管理する。','',
 '「実装済み」は記載したGVNの操作範囲に対応する。確認欄の「統合試験済み」は実App・HWND・読み込みワーカー・ファイル・隔離OSクリップボードを使い、OSダイアログや外部起動などの境界を試験用に差し替えるケースを含む。実コントロール・通常プロセス・実受信側の証拠は各行と検証記録で別に示す。外部ソフトとのE2EやMassiGraとの画素完全一致を意味しない。一部対応/代替実装の確認は、差分欄に示した部分に限る。','',
 f'[監査結果と修正内容](gvn-implementation-audit.md)、[詳細な検証記録](gvn-verification.md)、[機械可読の実行結果](verification/{version}-contract.json)を参照。','',
 '状態の内訳: '+ '、'.join(f'{name} {count}行' for name,count in sorted(counts.items()))+'。','']

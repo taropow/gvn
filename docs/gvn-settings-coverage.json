@@ -635,7 +635,7 @@
     "section": "4 表示",
     "setting": "%以上は単純拡大",
     "reference_behavior": "指定倍率以上を単純拡大にする。100未満ならこの条件を無効化",
-    "state": "実装済み",
+    "state": "代替実装",
     "implementation": [
       "src/preferences.cpp:fields",
       "src/viewer.cpp:App::render_settings",
@@ -643,10 +643,10 @@
       "src/renderer.cpp:Renderer::filter"
     ],
     "evidence": [
-      "render:display_policy_separates_fit_manual_selection_and_drag",
+      "render:display_policy_uses_chosen_quality_for_fit_zoom_editor_and_temporary_fast_drag",
       "autopilot:09-display-zoom-quality.gvn"
     ],
-    "note": "フィット表示で指定倍率以上を最近傍に切り替える。100%未満の設定は無効。手動ズームとは別の閾値。"
+    "note": "倍率しきい値による最近傍への切り替えは廃止し、無補正・高速・高画質の選択に統合した。旧しきい値は設定の互換用に保持するが、描画には使用しない。"
   },
   {
     "id": "S032",
@@ -830,11 +830,12 @@
       "src/renderer.cpp:Renderer::filter"
     ],
     "evidence": [
-      "render:display_policy_separates_fit_manual_selection_and_drag",
+      "render:display_policy_uses_chosen_quality_for_fit_zoom_editor_and_temporary_fast_drag",
       "app:display_alignment_zoom_policies_and_fullscreen_bounds",
-      "autopilot:09-display-zoom-quality.gvn"
+      "autopilot:09-display-zoom-quality.gvn",
+      "render:lanczos_real_pixels_are_identical_for_fit_manual_and_selection_and_differ_from_unfiltered"
     ],
-    "note": "手動ズームの縮小補間を個別にON/OFFできる。選択モードでは常に最近傍。通常・全画面の最近傍強制も優先する。"
+    "note": "通常・全画面それぞれの縮小画質を無補正・高速・高画質から選ぶ。フィット・手動ズーム・選択ツール中も同じ選択を適用する。旧縮小補間ON/OFFは互換用に保持し、描画を上書きしない。"
   },
   {
     "id": "S041",
@@ -849,17 +850,18 @@
       "src/renderer.cpp:Renderer::filter"
     ],
     "evidence": [
-      "render:display_policy_separates_fit_manual_selection_and_drag",
-      "autopilot:09-display-zoom-quality.gvn"
+      "render:display_policy_uses_chosen_quality_for_fit_zoom_editor_and_temporary_fast_drag",
+      "autopilot:09-display-zoom-quality.gvn",
+      "render:lanczos_real_pixels_are_identical_for_fit_manual_and_selection_and_differ_from_unfiltered"
     ],
-    "note": "手動ズームの拡大補間を縮小と別にON/OFFできる。選択モードでは常に最近傍。補間ON時は線形。"
+    "note": "通常・全画面それぞれの拡大画質を無補正・高速・高画質から選ぶ。フィット・手動ズーム・選択ツール中も同じ選択を適用する。旧拡大補間ON/OFFは互換用に保持し、描画を上書きしない。"
   },
   {
     "id": "S042",
     "section": "5 ズーム",
     "setting": "%以上は単純拡大",
     "reference_behavior": "大倍率で補間によるぼけを避ける。100未満ならこの条件を無効化",
-    "state": "実装済み",
+    "state": "代替実装",
     "implementation": [
       "src/preferences.cpp:fields",
       "src/viewer.cpp:App::render_settings",
@@ -867,10 +869,10 @@
       "src/renderer.cpp:Renderer::filter"
     ],
     "evidence": [
-      "render:display_policy_separates_fit_manual_selection_and_drag",
+      "render:display_policy_uses_chosen_quality_for_fit_zoom_editor_and_temporary_fast_drag",
       "autopilot:09-display-zoom-quality.gvn"
     ],
-    "note": "手動ズームの指定倍率以上を最近傍に切り替える。100%未満は無効。フィット用閾値と別に保存する。"
+    "note": "倍率しきい値による単純拡大は廃止し、無補正・高速・高画質の選択に統合した。旧zoom_simpleは互換用に保存するが、手動ズームや選択ツールの画質には使用しない。"
   },
   {
     "id": "S043",
@@ -885,10 +887,10 @@
       "src/renderer.cpp:Renderer::filter"
     ],
     "evidence": [
-      "render:display_policy_separates_fit_manual_selection_and_drag",
+      "render:display_policy_uses_chosen_quality_for_fit_zoom_editor_and_temporary_fast_drag",
       "autopilot:09-display-zoom-quality.gvn"
     ],
-    "note": "ドラッグズーム中だけ最近傍にするON/OFF。解放・キャプチャ解除で通常の手動ズーム画質に戻す。"
+    "note": "有効時だけドラッグズーム中に高速表示（Linear）へ一時的に切り替える。無補正を選んでいる場合は無補正を保ち、解放・キャプチャ解除で選択した画質へ戻す。"
   },
   {
     "id": "S044",

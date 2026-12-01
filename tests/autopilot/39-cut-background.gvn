@@ -46,8 +46,10 @@ expect_pixel	1	1	255	128	64	255
 expect_same	source	false
 snapshot	cut-filled.png
 key	Ctrl+V
-expect_same	source	true
-expect_location	image	empty
+key	Enter
+# Independent Pillow alpha_composite(display-alpha.png over opaque FF8040).
+expect_image	${fixtures}/cut-background/filled-paste.png	0
+expect_location	image	${fixtures}/display-alpha.png
 settings
 tab	General
 set	CutTransparent	true
@@ -77,6 +79,7 @@ expect_pixel	0	0	0	0	0	0
 expect_pixel	1	1	0	0	0	0
 snapshot	cut-transparent.png
 key	Ctrl+V
+key	Enter
 expect_same	source	true
 settings
 tab	General

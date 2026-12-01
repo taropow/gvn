@@ -49,6 +49,7 @@ command	SelectMode
 select_pixels	13	11	30	27
 expect_selection_rect	8	8	24	20
 pixel_copy
+command	ClearSelection
 select_pixels	30	27	13	11
 expect_selection_rect	8	8	24	20
 snapshot	selection-reverse-alpha.png

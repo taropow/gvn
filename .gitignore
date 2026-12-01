@@ -7,7 +7,12 @@
 /.vs/
 *.user
 __pycache__/
-/docs/verification/
+!/docs/verification/
+/docs/verification/*
+!/docs/verification/0.88.0-contract.json
+!/docs/verification/0.88.1-contract.json
+!/docs/verification/2026-12-01-health-audit.json
+!/docs/verification/0.88.1-release.json
 /settings.ini
 /.env
 /.env.*

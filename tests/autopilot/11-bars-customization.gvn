@@ -74,7 +74,7 @@ expect	settings.toolbar_large	false
 expect	settings.toolbar_auto	false
 expect	settings.status_auto	false
 click	Cancel
-expect	toolbar.icon_size	16
+expect	toolbar.icon_size	20
 expect	toolbar.visible	true
 expect	status.visible	true
 expect	player.no_overlap	true

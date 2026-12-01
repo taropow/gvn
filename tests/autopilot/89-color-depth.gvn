@@ -136,7 +136,7 @@ expect	playing	false
 expect	frame	1
 answer	OK
 menu	ConvertColorDepth
-depth_set	Indexed8
+depth_set	Rgb555
 depth_accept
 expect	frames	1
 expect_image	${fixtures}/color-depth-ui/animation-frame.png	0

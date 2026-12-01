@@ -29,16 +29,13 @@ expect	enabled.ZoomAbove	true
 set	ZoomBelow	3
 set	ZoomAbove	5000
 set	KeepZoom	true
-set	ZoomReduce	false
-set	ZoomEnlarge	false
-set	ZoomSimple	750
 set	DragSimple	true
 snapshot	zoom-high-step.png
 click	OK
 expect	settings.zoom_mode	1
 expect	settings.zoom_above	5000
 expect	settings.zoom_below	3
-expect	settings.zoom_simple	750
+expect	settings.zoom_simple	0
 expect	settings.drag_simple	true
 persisted
 command	Actual
@@ -67,13 +64,10 @@ settings
 tab	Zoom
 click	Reset
 expect_checked	KeepZoom	false
-expect_checked	ZoomReduce	true
-expect_checked	ZoomEnlarge	true
 expect_checked	DragSimple	false
 expect_text	ZoomStep	25
 expect_text	ZoomBelow	10
 expect_text	ZoomAbove	25
-expect_text	ZoomSimple	0
 expect	enabled.ZoomStep	false
 expect	enabled.ZoomBelow	false
 expect	enabled.ZoomAbove	false

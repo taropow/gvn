@@ -99,16 +99,21 @@ def set_percent(value):
 def settings():
  child.post(window,0x111,ids['Preferences'])
  dialog=child.wait(lambda:next((h for h in child.windows() if native.window_text(h,True)=='#32770' and U.GetDlgItem(h,100)),None))
- tab=child.own(U.GetDlgItem(dialog,100));remote=K.VirtualAllocEx(child.info.process,None,32,0x3000,4);native.check(remote)
- try:
-  native.check(child.send(tab,0x130a,4,remote));rectangle=(c.c_int*4)()
-  native.check(K.ReadProcessMemory(child.info.process,remote,rectangle,16,None))
-  x,y=(rectangle[0]+rectangle[2])//2,(rectangle[1]+rectangle[3])//2
-  child.post(tab,0x201,1,x|y<<16);child.post(tab,0x202,0,x|y<<16)
- finally:K.VirtualFreeEx(child.info.process,remote,0,0x8000)
- child.wait(lambda:child.send(tab,0x130b)==4)
+ def click_tab(tab,index):
+  remote=K.VirtualAllocEx(child.info.process,None,32,0x3000,4);native.check(remote)
+  try:
+   native.check(child.send(tab,0x130a,index,remote));rectangle=(c.c_int*4)()
+   native.check(K.ReadProcessMemory(child.info.process,remote,rectangle,16,None))
+   x,y=(rectangle[0]+rectangle[2])//2,(rectangle[1]+rectangle[3])//2
+   child.post(tab,0x201,1,x|y<<16);child.post(tab,0x202,0,x|y<<16)
+  finally:K.VirtualFreeEx(child.info.process,remote,0,0x8000)
+  child.wait(lambda:child.send(tab,0x130b)==index)
+ # Pages are grouped: select Display, then its third page (Zoom).
+ groups=child.own(U.GetDlgItem(dialog,103));click_tab(groups,1)
+ tab=child.own(U.GetDlgItem(dialog,100));child.wait(lambda:child.send(tab,0x1304)==5)
+ click_tab(tab,2)
  page=child.wait(lambda:U.GetDlgItem(dialog,1004))
- child.wait(lambda:all(U.GetDlgItem(page,fields[name]) for name in ['ZoomMode','ZoomStep','ZoomBelow','ZoomAbove','ZoomSimple','KeepZoom','ZoomReduce','ZoomEnlarge','DragSimple']))
+ child.wait(lambda:all(U.GetDlgItem(page,fields[name]) for name in ['ZoomMode','ZoomStep','ZoomBelow','ZoomAbove','KeepZoom','DragSimple']))
  child.ping(dialog)
  return dialog,child.own(page)
 
@@ -131,8 +136,8 @@ def toggle(page,name,value):
  assert bool(child.send(field,0xf0))==value
 
 def read(page):
- return {**{key:int(text(control(page,key))) for key in ['ZoomStep','ZoomBelow','ZoomAbove','ZoomSimple']},
-         **{key:bool(child.send(control(page,key),0xf0)) for key in ['KeepZoom','ZoomReduce','ZoomEnlarge','DragSimple']},
+ return {**{key:int(text(control(page,key))) for key in ['ZoomStep','ZoomBelow','ZoomAbove']},
+         **{key:bool(child.send(control(page,key),0xf0)) for key in ['KeepZoom','DragSimple']},
          'ZoomMode':child.send(control(page,'ZoomMode'),0x147)}
 
 def close_settings(dialog,accept):
@@ -160,14 +165,14 @@ def alpha(label):
 def saved(profile):
  ini=configparser.ConfigParser(interpolation=None);ini.read(profile,encoding='utf-16');return dict(ini['Viewer'])
 
-defaults=dict(ZoomStep=25,ZoomBelow=10,ZoomAbove=25,ZoomSimple=0,KeepZoom=False,ZoomReduce=True,ZoomEnlarge=True,DragSimple=False,ZoomMode=2)
+defaults=dict(ZoomStep=25,ZoomBelow=10,ZoomAbove=25,KeepZoom=False,DragSimple=False,ZoomMode=2)
 try:
  profile=out/'新規 settings.ini';assert not profile.exists();start(profile)
  dialog,page=settings();assert read(page)==defaults;close_settings(dialog,False)
- case('fresh_native_controls_match_reference_defaults',controls=9)
+ case('fresh_native_controls_match_reference_defaults',controls=6)
  dialog,page=settings();choose(page,0);set_field(page,'ZoomStep',75);choose(page,1)
- set_field(page,'ZoomBelow',3);set_field(page,'ZoomAbove',5000);set_field(page,'ZoomSimple',750)
- for name,value in [('KeepZoom',True),('ZoomReduce',False),('ZoomEnlarge',False),('DragSimple',True)]:toggle(page,name,value)
+ set_field(page,'ZoomBelow',3);set_field(page,'ZoomAbove',5000)
+ for name,value in [('KeepZoom',True),('DragSimple',True)]:toggle(page,name,value)
  custom=read(page);close_settings(dialog,True);set_percent(100)
  child.send(window,0x111,ids['ZoomIn']);assert percent()==5000
  child.send(window,0x111,ids['ZoomOut']);assert percent()==100
@@ -175,7 +180,7 @@ try:
  alpha('alpha_before_restart');close();before=saved(profile)
  assert before['zoom_mode']=='1' and before['zoom_above']=='5000' and before['zoom_step']=='75'
  start(profile);dialog,page=settings();assert read(page)==custom;close_settings(dialog,False)
- case('same_profile_graceful_restart_preserves_all_nine_zoom_fields')
+ case('same_profile_graceful_restart_preserves_all_six_zoom_fields')
  previous=None
  for mode,below,above,before,enlarge,expected,label in rows:
   key=(int(mode),int(below),int(above))
@@ -189,7 +194,7 @@ try:
  close_settings(dialog,False);dialog,page=settings();assert read(page)==before_reset
  case('page_reset_cancel_preserves_custom_values');button(dialog,102);child.wait(lambda:read(page)==defaults)
  close_settings(dialog,True);close();start(profile);dialog,page=settings();assert read(page)==defaults
- close_settings(dialog,False);case('page_reset_apply_and_graceful_restart_restore_nine_defaults');close()
+ close_settings(dialog,False);case('page_reset_apply_and_graceful_restart_restore_six_defaults');close()
  legacy=out/'legacy.ini';legacy.write_text('[Viewer]\nzoom_mode=0\nzoom_step=75\ndrag_simple=1\n',encoding='utf-16')
  start(legacy);dialog,page=settings();values=read(page)
  assert values['ZoomMode']==0 and values['DragSimple'] and values['ZoomStep']==75

@@ -1,0 +1,3197 @@
+{
+  "method": "native command integration; private clipboard; dialog answers substituted",
+  "cases": [
+    {
+      "name": "native_controls_and_menu",
+      "passed": true,
+      "commands": [
+        100,
+        123,
+        124,
+        204
+      ]
+    },
+    {
+      "name": "resize_dialog_cancel_commit_preferences_alpha_and_animation_undo",
+      "passed": true,
+      "commands": [
+        131,
+        142,
+        146
+      ]
+    },
+    {
+      "name": "resize_filters_route_saved_choices_and_commit_only_on_success",
+      "passed": true,
+      "commands": [
+        131,
+        142
+      ]
+    },
+    {
+      "name": "canvas_options_cancel_failure_alpha_commit_and_animation_undo",
+      "passed": true,
+      "commands": [
+        131,
+        143
+      ]
+    },
+    {
+      "name": "image_info_reports_source_depth_dpi_profile_and_retains_undo_origin",
+      "passed": true,
+      "commands": [
+        118,
+        131,
+        143
+      ]
+    },
+    {
+      "name": "image_info_fields_preferences_and_counter_failure_preserve_document",
+      "passed": true,
+      "commands": [
+        118,
+        125,
+        146,
+        225
+      ]
+    },
+    {
+      "name": "image_info_origin_color_type_survives_metadata_overlay_and_pixel_edits",
+      "passed": true,
+      "commands": [
+        118,
+        131,
+        142,
+        146,
+        337
+      ]
+    },
+    {
+      "name": "image_info_preserves_source_format_bytes_and_load_time_after_editing",
+      "passed": true,
+      "commands": [
+        118,
+        131,
+        146
+      ]
+    },
+    {
+      "name": "image_info_save_retarget_and_undo_report_the_actual_saved_file_format",
+      "passed": true,
+      "commands": [
+        118,
+        131,
+        142,
+        146,
+        337
+      ]
+    },
+    {
+      "name": "selection_units_custom_presets_persist_cancel_and_preserve_document",
+      "passed": true,
+      "commands": [
+        146,
+        203,
+        309,
+        310,
+        311,
+        312,
+        313,
+        314
+      ]
+    },
+    {
+      "name": "selection_numeric_dialog_preloads_current_preserves_alpha_crop_undo_and_animation",
+      "passed": true,
+      "commands": [
+        125,
+        131,
+        135,
+        136,
+        146
+      ]
+    },
+    {
+      "name": "new_window_send_and_paste_preserve_effective_dpi_alpha_undo_and_animation_frame",
+      "passed": true,
+      "commands": [
+        142,
+        290,
+        291
+      ]
+    },
+    {
+      "name": "selection_numeric_dialog_ignores_result_after_displayed_document_changes",
+      "passed": true,
+      "commands": [
+        135
+      ]
+    },
+    {
+      "name": "selection_pointer_matches_reference_reverse_edge_and_alpha_copy_crop_undo",
+      "passed": true,
+      "commands": [
+        109,
+        125,
+        131,
+        133,
+        134,
+        136,
+        203,
+        312
+      ]
+    },
+    {
+      "name": "print_command_uses_immutable_current_frame_and_effective_dpi_without_changing_document",
+      "passed": true,
+      "commands": [
+        142,
+        197
+      ]
+    },
+    {
+      "name": "resolution_only_uses_document_overlay_preserves_pixels_animation_and_undo",
+      "passed": true,
+      "commands": [
+        118,
+        125,
+        131,
+        142,
+        146,
+        337
+      ]
+    },
+    {
+      "name": "resolution_save_clipboard_drag_and_animation_frame_use_document_metadata",
+      "passed": true,
+      "commands": [
+        125,
+        131,
+        142,
+        337
+      ]
+    },
+    {
+      "name": "about_version_preserves_empty_edited_alpha_and_animation_document",
+      "passed": true,
+      "commands": [
+        121,
+        131,
+        146,
+        308
+      ]
+    },
+    {
+      "name": "configured_ime_disable_changes_actual_main_input_context",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "ime_default_new_children_language_focus_and_destroy_restore",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "editing_dimensions_allow_more_than_decode_limit_without_allocating_output",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "edit_memory_small_budget_controls_real_commands_without_touching_source",
+      "passed": true,
+      "commands": [
+        131,
+        142,
+        143,
+        144,
+        146
+      ]
+    },
+    {
+      "name": "edit_allocation_faults_preserve_undo_selection_and_animation",
+      "passed": true,
+      "commands": [
+        142,
+        143,
+        144,
+        146
+      ]
+    },
+    {
+      "name": "created_maximum_axis_images_save_copy_and_undo_with_small_buffers",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        131,
+        143
+      ]
+    },
+    {
+      "name": "new_image_undo_keeps_displayed_location_after_metadata_during_blocked_decode",
+      "passed": true,
+      "commands": [
+        131,
+        144
+      ]
+    },
+    {
+      "name": "forwarded_requests_acknowledge_before_open_and_keep_latest_file",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "forwarded_file_waits_for_modal_owner_and_loads_after_enable",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "reused_activation_off_keeps_minimized_through_metadata_and_image_policy",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "dropped_file_activation_controls_restore_and_preserves_source_alpha",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "startup_reopen_default_off_explicit_priority_fallback_and_quiet_empty",
+      "passed": true,
+      "commands": [
+        224
+      ]
+    },
+    {
+      "name": "closing_remembers_displayed_source_instead_of_pending_file_or_clipboard",
+      "passed": true,
+      "commands": [
+        225
+      ]
+    },
+    {
+      "name": "startup_archive_remembers_member_name_and_reloads_original_not_unsaved_edits",
+      "passed": true,
+      "commands": [
+        106,
+        146,
+        224
+      ]
+    },
+    {
+      "name": "folder_adoption_uses_worker_snapshot_without_rescanning_or_resorting",
+      "passed": true,
+      "commands": [
+        104,
+        168
+      ]
+    },
+    {
+      "name": "folder_adoption_missing_list_or_disappearing_file_keeps_original_document",
+      "passed": true,
+      "commands": [
+        168
+      ]
+    },
+    {
+      "name": "changing_sort_or_visibility_cancels_pending_folder_snapshot",
+      "passed": true,
+      "commands": [
+        168,
+        170,
+        174,
+        175,
+        176
+      ]
+    },
+    {
+      "name": "folder_commands_depth_first_empty_adjacent_and_independent_head_choices",
+      "passed": true,
+      "commands": [
+        165,
+        167,
+        168,
+        274,
+        275
+      ]
+    },
+    {
+      "name": "folder_history_suppression_explicit_departure_and_global_disable",
+      "passed": true,
+      "commands": [
+        104,
+        105,
+        167,
+        168
+      ]
+    },
+    {
+      "name": "folder_navigation_preserves_source_on_corrupt_target_and_cancelled_discard",
+      "passed": true,
+      "commands": [
+        146,
+        168
+      ]
+    },
+    {
+      "name": "movement_boundary_modes_clamp_skip_confirm_loop_and_folder",
+      "passed": true,
+      "commands": [
+        103,
+        104,
+        163,
+        164,
+        180
+      ]
+    },
+    {
+      "name": "movement_toolbar_reverse_keeps_menu_shortcuts_and_button_bitmaps",
+      "passed": true,
+      "commands": [
+        103
+      ]
+    },
+    {
+      "name": "folder_search_escape_stale_result_and_changed_document_are_rejected",
+      "passed": true,
+      "commands": [
+        168
+      ]
+    },
+    {
+      "name": "folder_history_is_saved_on_close_even_when_navigation_visits_are_suppressed",
+      "passed": true,
+      "commands": [
+        168
+      ]
+    },
+    {
+      "name": "save_dialog_overwrite_and_remembered_folder_policy",
+      "passed": true,
+      "commands": [
+        146
+      ]
+    },
+    {
+      "name": "save_format_proposals_commit_only_after_success",
+      "passed": true,
+      "commands": [
+        146
+      ]
+    },
+    {
+      "name": "save_command_routes_each_format_options_to_actual_files",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "rename_resort_preserves_pixels_view_dirty_and_undo",
+      "passed": true,
+      "commands": [
+        104,
+        109,
+        131,
+        146,
+        191
+      ]
+    },
+    {
+      "name": "copy_move_independent_confirmation_relative_paths_and_failures",
+      "passed": true,
+      "commands": [
+        109,
+        1000,
+        1010
+      ]
+    },
+    {
+      "name": "move_advance_uses_source_order_and_last_file_boundary",
+      "passed": true,
+      "commands": [
+        1010
+      ]
+    },
+    {
+      "name": "delete_without_advance_keeps_alpha_and_navigation_gap",
+      "passed": true,
+      "commands": [
+        103,
+        104,
+        125,
+        129,
+        130
+      ]
+    },
+    {
+      "name": "delete_confirm_modes_failure_advance_and_gap_rollback",
+      "passed": true,
+      "commands": [
+        103,
+        104,
+        130
+      ]
+    },
+    {
+      "name": "direct_delete_permanent_routing_confirmation_failure_and_document_guards",
+      "passed": true,
+      "commands": [
+        125,
+        130,
+        224,
+        225,
+        307
+      ]
+    },
+    {
+      "name": "viewer_defaults_skip_unsaved_prompt_and_zoom_wheel",
+      "passed": true,
+      "commands": [
+        109,
+        146,
+        224
+      ]
+    },
+    {
+      "name": "cache_policy_applies_without_replacing_image_and_close_releases_retained_files",
+      "passed": true,
+      "commands": [
+        104,
+        224
+      ]
+    },
+    {
+      "name": "pasted_file_format_applies_only_to_new_clipboard_documents",
+      "passed": true,
+      "commands": [
+        126,
+        225
+      ]
+    },
+    {
+      "name": "bottom_export_drag_original_edited_clipboard_and_animation",
+      "passed": true,
+      "commands": [
+        121,
+        324,
+        336
+      ]
+    },
+    {
+      "name": "loading_options_reload_without_changing_clipboard_or_edited_images",
+      "passed": true,
+      "commands": [
+        125,
+        131,
+        146,
+        225
+      ]
+    },
+    {
+      "name": "loading_animation_orientation_archive_and_attribute_settings",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "navigation_and_sorting",
+      "passed": true,
+      "commands": [
+        103,
+        104,
+        105,
+        106,
+        162,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176,
+        177,
+        180
+      ]
+    },
+    {
+      "name": "explicit_open_returns_before_directory_listing_and_keeps_source_until_adoption",
+      "passed": true,
+      "commands": [
+        107
+      ]
+    },
+    {
+      "name": "explicit_open_adopts_worker_order_and_metadata_without_a_second_scan",
+      "passed": true,
+      "commands": [
+        104
+      ]
+    },
+    {
+      "name": "sort_visibility_and_loading_settings_cancel_pending_open_snapshot",
+      "passed": true,
+      "commands": [
+        169,
+        174,
+        175,
+        176
+      ]
+    },
+    {
+      "name": "failed_load_keeps_document_and_location",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "empty_folder_keeps_location",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "cancelled_open_keeps_edit",
+      "passed": true,
+      "commands": [
+        146
+      ]
+    },
+    {
+      "name": "undo_after_save_is_dirty",
+      "passed": true,
+      "commands": [
+        128,
+        131,
+        146
+      ]
+    },
+    {
+      "name": "clipboard_new_document_undo_identity",
+      "passed": true,
+      "commands": [
+        131,
+        225,
+        337
+      ]
+    },
+    {
+      "name": "clipboard_selection_cut_paste_alpha",
+      "passed": true,
+      "commands": [
+        125,
+        126,
+        131,
+        132,
+        133,
+        135,
+        145
+      ]
+    },
+    {
+      "name": "configured_cut_color_preserves_clipboard_alpha_and_outside_pixels",
+      "passed": true,
+      "commands": [
+        131,
+        145,
+        337
+      ]
+    },
+    {
+      "name": "cut_transparent_default_and_runtime_switch_do_not_reload_source",
+      "passed": true,
+      "commands": [
+        131,
+        145
+      ]
+    },
+    {
+      "name": "cut_color_animation_cancel_current_frame_and_palette_undo",
+      "passed": true,
+      "commands": [
+        131,
+        145
+      ]
+    },
+    {
+      "name": "jump_commits_only_accept_and_keeps_cancelled_modified_image",
+      "passed": true,
+      "commands": [
+        146,
+        162
+      ]
+    },
+    {
+      "name": "jump_cancels_pending_load_and_honors_all_comic_direction_flags",
+      "passed": true,
+      "commands": [
+        162
+      ]
+    },
+    {
+      "name": "jump_changed_document_does_not_apply_old_choice_or_settings",
+      "passed": true,
+      "commands": [
+        162
+      ]
+    },
+    {
+      "name": "jump_retires_busy_preview_without_blocking_main_loader_or_accumulating_services",
+      "passed": true,
+      "commands": [
+        162
+      ]
+    },
+    {
+      "name": "unusable_clipboard_is_silent_before_cancelling_pending_edits",
+      "passed": true,
+      "commands": [
+        126,
+        146,
+        224,
+        225,
+        291,
+        322,
+        324,
+        336
+      ]
+    },
+    {
+      "name": "clipboard_full_paths_open_files_and_keep_alpha",
+      "passed": true,
+      "commands": [
+        126,
+        132,
+        225
+      ]
+    },
+    {
+      "name": "clipboard_path_cancel_invalid_and_failed_load_preserve_document",
+      "passed": true,
+      "commands": [
+        126,
+        146
+      ]
+    },
+    {
+      "name": "selection_crop_resize_canvas_and_undo",
+      "passed": true,
+      "commands": [
+        131,
+        135,
+        136,
+        142,
+        143,
+        203
+      ]
+    },
+    {
+      "name": "edits_are_routed_and_undoable",
+      "passed": true,
+      "commands": [
+        131,
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        208,
+        209,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        221,
+        222,
+        223
+      ]
+    },
+    {
+      "name": "gif_style_change_preserves_static_and_edited_image_identity",
+      "passed": true,
+      "commands": [
+        131,
+        146,
+        205
+      ]
+    },
+    {
+      "name": "view_rotation_commands_match_reference_pixels_and_exclusive_menu_checks",
+      "passed": true,
+      "commands": [
+        125,
+        224,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        283
+      ]
+    },
+    {
+      "name": "view_rotation_discards_file_edits_without_prompt_and_clears_undo",
+      "passed": true,
+      "commands": [
+        131,
+        137,
+        277
+      ]
+    },
+    {
+      "name": "view_rotation_option_keeps_clipboard_alpha_selection_and_undo_identity",
+      "passed": true,
+      "commands": [
+        125,
+        133,
+        225,
+        277,
+        278
+      ]
+    },
+    {
+      "name": "comic_wide_single_command_reloads_current_pair_and_preserves_sources",
+      "passed": true,
+      "commands": [
+        181,
+        284
+      ]
+    },
+    {
+      "name": "view_rotation_same_option_keeps_edits_and_custom_keys_mouse_popup_dispatch",
+      "passed": true,
+      "commands": [
+        137,
+        186,
+        276
+      ]
+    },
+    {
+      "name": "view_rotation_real_formats_preserve_every_frame_metadata_and_source_bytes",
+      "passed": true,
+      "commands": [
+        125,
+        276,
+        277,
+        278,
+        283
+      ]
+    },
+    {
+      "name": "view_rotation_selection_png_save_and_archive_use_displayed_pixels",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        133,
+        276,
+        277,
+        278
+      ]
+    },
+    {
+      "name": "view_rotation_during_open_discovery_keeps_target_and_uses_last_mode",
+      "passed": true,
+      "commands": [
+        146,
+        224,
+        276,
+        277,
+        278,
+        283
+      ]
+    },
+    {
+      "name": "view_rotation_replaces_inflight_decode_and_rejects_older_completion",
+      "passed": true,
+      "commands": [
+        146,
+        277,
+        278
+      ]
+    },
+    {
+      "name": "view_rotation_failed_pending_decode_restores_edited_source_selection_and_undo",
+      "passed": true,
+      "commands": [
+        146,
+        276,
+        277
+      ]
+    },
+    {
+      "name": "view_rotation_paste_during_pending_decode_cancels_target_and_keeps_undo_location",
+      "passed": true,
+      "commands": [
+        131,
+        225,
+        277
+      ]
+    },
+    {
+      "name": "view_rotation_during_folder_search_keeps_request_and_rotates_adopted_file",
+      "passed": true,
+      "commands": [
+        168,
+        277
+      ]
+    },
+    {
+      "name": "save_as_copy_keeps_edited_original_source_selection_and_undo",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        131,
+        133,
+        146,
+        337
+      ]
+    },
+    {
+      "name": "save_as_copy_exports_current_animation_frame_without_rebinding_or_flattening",
+      "passed": true,
+      "commands": [
+        101,
+        121,
+        129
+      ]
+    },
+    {
+      "name": "save_as_copy_keeps_clipboard_alpha_document_and_previous_undo_location",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        131,
+        225
+      ]
+    },
+    {
+      "name": "save_copy_policy_still_commits_real_overwrites_and_can_enable_legacy_binding",
+      "passed": true,
+      "commands": [
+        128,
+        129,
+        131,
+        146
+      ]
+    },
+    {
+      "name": "gif_style_reload_finite_timer_replay_seek_copy_and_undo",
+      "passed": true,
+      "commands": [
+        119,
+        125,
+        131,
+        146,
+        205
+      ]
+    },
+    {
+      "name": "explicit_loop_on_repeats_finite_gif_without_changing_source_metadata",
+      "passed": true,
+      "commands": [
+        119,
+        122,
+        205
+      ]
+    },
+    {
+      "name": "file_loop_setting_changes_runtime_without_reload_and_restores_after_undo",
+      "passed": true,
+      "commands": [
+        119,
+        121,
+        122,
+        131,
+        146,
+        206
+      ]
+    },
+    {
+      "name": "gif_late_timer_displays_next_frame_without_skipping_to_the_end",
+      "passed": true,
+      "commands": [
+        119,
+        205
+      ]
+    },
+    {
+      "name": "gif_finite_and_forced_infinite_modes_are_distinguished_by_nominal_timer_ticks",
+      "passed": true,
+      "commands": [
+        119,
+        122,
+        205
+      ]
+    },
+    {
+      "name": "animation_clock_retains_fractional_milliseconds_across_timer_callbacks",
+      "passed": true,
+      "commands": [
+        119,
+        205
+      ]
+    },
+    {
+      "name": "animation_commands_copy_and_status",
+      "passed": true,
+      "commands": [
+        119,
+        120,
+        121,
+        122,
+        125,
+        205,
+        206,
+        207
+      ]
+    },
+    {
+      "name": "animation_seek_and_edit_undo",
+      "passed": true,
+      "commands": [
+        122,
+        131,
+        137
+      ]
+    },
+    {
+      "name": "close_stops_timers_and_drag",
+      "passed": true,
+      "commands": [
+        127,
+        178,
+        224
+      ]
+    },
+    {
+      "name": "save_as_reopen_and_cancel",
+      "passed": true,
+      "commands": [
+        101,
+        128,
+        129,
+        137,
+        146
+      ]
+    },
+    {
+      "name": "file_copy_move_rename_no_overwrite",
+      "passed": true,
+      "commands": [
+        191,
+        192,
+        193,
+        194
+      ]
+    },
+    {
+      "name": "file_name_clipboard_variants_keep_unicode_source_after_edit_and_save_copy",
+      "passed": true,
+      "commands": [
+        129,
+        146,
+        194,
+        285,
+        286,
+        287,
+        288
+      ]
+    },
+    {
+      "name": "file_name_clipboard_uses_displayed_source_during_pending_decode",
+      "passed": true,
+      "commands": [
+        194,
+        285,
+        286,
+        287,
+        288
+      ]
+    },
+    {
+      "name": "file_name_clipboard_virtual_name_folder_and_empty_short_path_keep_alpha_and_undo",
+      "passed": true,
+      "commands": [
+        125,
+        131,
+        194,
+        225,
+        285,
+        286,
+        287,
+        288,
+        337
+      ]
+    },
+    {
+      "name": "file_name_clipboard_archive_source_and_missing_short_path",
+      "passed": true,
+      "commands": [
+        125,
+        194,
+        285,
+        286,
+        287,
+        288
+      ]
+    },
+    {
+      "name": "new_window_empty_file_and_send_keep_edited_selection_undo_and_alpha",
+      "passed": true,
+      "commands": [
+        146,
+        199,
+        289,
+        290
+      ]
+    },
+    {
+      "name": "new_window_file_and_send_keep_displayed_source_during_pending_decode",
+      "passed": true,
+      "commands": [
+        199,
+        289,
+        290
+      ]
+    },
+    {
+      "name": "new_window_paste_freezes_image_or_path_without_writing_clipboard_or_parent",
+      "passed": true,
+      "commands": [
+        146,
+        291
+      ]
+    },
+    {
+      "name": "new_window_current_frame_archive_and_anonymous_source_rules",
+      "passed": true,
+      "commands": [
+        207,
+        225,
+        289,
+        290
+      ]
+    },
+    {
+      "name": "new_window_received_empty_and_image_skip_previous_file_reopen",
+      "passed": true,
+      "commands": [
+        125,
+        224,
+        289,
+        290
+      ]
+    },
+    {
+      "name": "new_window_launch_failure_keeps_parent_selection_undo_and_clipboard_reads",
+      "passed": true,
+      "commands": [
+        146,
+        199,
+        289,
+        290,
+        291
+      ]
+    },
+    {
+      "name": "inactive_display_policy_changes_refresh_cached_views_without_resetting_active_manual_zoom",
+      "passed": true,
+      "commands": [
+        107,
+        114
+      ]
+    },
+    {
+      "name": "first_fullscreen_policy_honors_one_pixel_image_when_cached_dimensions_already_match",
+      "passed": true,
+      "commands": [
+        114,
+        125
+      ]
+    },
+    {
+      "name": "display_default_shrinks_large_images_and_preserves_small_alpha_in_normal_mode",
+      "passed": true,
+      "commands": [
+        114,
+        125
+      ]
+    },
+    {
+      "name": "display_explicit_policy_changes_survive_save_without_crossing_screen_modes",
+      "passed": true,
+      "commands": [
+        114,
+        268,
+        269
+      ]
+    },
+    {
+      "name": "external_menu_names_hidden_slots_separators_keys_and_configuration",
+      "passed": true,
+      "commands": [
+        196
+      ]
+    },
+    {
+      "name": "external_file_folder_none_and_explicit_arguments_keep_edited_source",
+      "passed": true,
+      "commands": [
+        146,
+        1030
+      ]
+    },
+    {
+      "name": "external_clipboard_has_full_alpha_selection_and_current_animation_frame_before_launch",
+      "passed": true,
+      "commands": [
+        207,
+        1030
+      ]
+    },
+    {
+      "name": "external_empty_and_anonymous_images_keep_launch_paths_and_copy_only_semantics",
+      "passed": true,
+      "commands": [
+        225,
+        1030
+      ]
+    },
+    {
+      "name": "external_archive_file_folder_and_macro_policies_use_named_displayed_member",
+      "passed": true,
+      "commands": [
+        1030
+      ]
+    },
+    {
+      "name": "external_pending_regular_decode_keeps_displayed_source_selection_and_undo",
+      "passed": true,
+      "commands": [
+        146,
+        1030
+      ]
+    },
+    {
+      "name": "external_pending_archive_replacement_uses_source_archive_metadata",
+      "passed": true,
+      "commands": [
+        1030
+      ]
+    },
+    {
+      "name": "external_legacy_registration_and_unregistered_picker_keep_original_or_rendered_image",
+      "passed": true,
+      "commands": [
+        146,
+        195,
+        1030
+      ]
+    },
+    {
+      "name": "external_launch_failure_and_malformed_arguments_keep_source_and_no_quit",
+      "passed": true,
+      "commands": [
+        146,
+        1030
+      ]
+    },
+    {
+      "name": "external_successful_launch_quit_honors_optional_unsaved_prompt_and_copy_only_does_not_close",
+      "passed": true,
+      "commands": [
+        146,
+        1030
+      ]
+    },
+    {
+      "name": "comic_and_zip_navigation",
+      "passed": true,
+      "commands": [
+        104,
+        125,
+        181,
+        182,
+        183,
+        184,
+        226
+      ]
+    },
+    {
+      "name": "comic_default_matches_reference_centered_black_padding",
+      "passed": true,
+      "commands": [
+        181
+      ]
+    },
+    {
+      "name": "view_toggles_zoom_and_wheel",
+      "passed": true,
+      "commands": [
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        116,
+        117,
+        127,
+        134,
+        185,
+        187
+      ]
+    },
+    {
+      "name": "folders_slideshow_and_settings",
+      "passed": true,
+      "commands": [
+        165,
+        166,
+        167,
+        168,
+        178,
+        179,
+        1100
+      ]
+    },
+    {
+      "name": "pending_load_cannot_replace_undo_or_new_image",
+      "passed": true,
+      "commands": [
+        131,
+        144,
+        146
+      ]
+    },
+    {
+      "name": "file_metadata_and_registered_destinations",
+      "passed": true,
+      "commands": [
+        118,
+        189,
+        202,
+        1009,
+        1010
+      ]
+    },
+    {
+      "name": "independent_twenty_destinations_transfer_original_files",
+      "passed": true,
+      "commands": [
+        1000,
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008,
+        1009,
+        1010,
+        1011,
+        1012,
+        1013,
+        1014,
+        1015,
+        1016,
+        1017,
+        1018,
+        1019
+      ]
+    },
+    {
+      "name": "unregistered_destination_accept_cancel_and_empty",
+      "passed": true,
+      "commands": [
+        1009,
+        1019
+      ]
+    },
+    {
+      "name": "registered_destination_cancels_pending_load_before_registration",
+      "passed": true,
+      "commands": [
+        1006,
+        1016
+      ]
+    },
+    {
+      "name": "transfer_dialog_proposal_options_and_rejected_overwrite",
+      "passed": true,
+      "commands": [
+        192,
+        193,
+        1004,
+        1014
+      ]
+    },
+    {
+      "name": "transfer_dialog_settings_failure_keeps_source_and_target",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "transfer_dialog_changed_document_aborts_before_options_and_file",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "full_screen_preserves_separate_view_settings",
+      "passed": true,
+      "commands": [
+        109,
+        114,
+        115,
+        187
+      ]
+    },
+    {
+      "name": "skip_and_slideshow_advance_without_wrap",
+      "passed": true,
+      "commands": [
+        106,
+        163,
+        164,
+        178
+      ]
+    },
+    {
+      "name": "zip_date_sort_and_close_settings",
+      "passed": true,
+      "commands": [
+        102,
+        170
+      ]
+    },
+    {
+      "name": "customization_changes_real_paste_undo_and_shortcut_dispatch",
+      "passed": true,
+      "commands": [
+        126,
+        131,
+        190
+      ]
+    },
+    {
+      "name": "mouse_click_drag_select_zoom_and_capture_cancel",
+      "passed": true,
+      "commands": [
+        131,
+        187
+      ]
+    },
+    {
+      "name": "mouse_selection_drag_preserves_same_button_click_and_double_click",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "mouse_chords_wheel_double_click_nonclient_and_activation",
+      "passed": true,
+      "commands": [
+        103
+      ]
+    },
+    {
+      "name": "mouse_hover_scroll_and_ole_drag_path",
+      "passed": true,
+      "commands": [
+        140,
+        187,
+        260
+      ]
+    },
+    {
+      "name": "configurable_scroll_fit_read_random_and_popups",
+      "passed": true,
+      "commands": [
+        187,
+        227,
+        228,
+        229,
+        230,
+        231,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        238,
+        239,
+        240,
+        241,
+        242,
+        243,
+        244,
+        245,
+        246,
+        247,
+        248,
+        249,
+        250,
+        251,
+        252,
+        253,
+        254,
+        255,
+        256,
+        257,
+        258,
+        259
+      ]
+    },
+    {
+      "name": "display_alignment_zoom_policies_and_fullscreen_bounds",
+      "passed": true,
+      "commands": [
+        107,
+        108,
+        109,
+        110,
+        114,
+        187,
+        235,
+        238,
+        239
+      ]
+    },
+    {
+      "name": "window_startup_position_state_and_reopen",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "fit_window_measures_chrome_at_target_width_and_preserves_edited_alpha",
+      "passed": true,
+      "commands": [
+        125,
+        137,
+        267
+      ]
+    },
+    {
+      "name": "fit_large_desktop_uses_target_chrome_and_preserves_pixels_in_both_branches",
+      "passed": true,
+      "commands": [
+        125,
+        271
+      ]
+    },
+    {
+      "name": "window_styles_display_options_and_toolbar_rebuild",
+      "passed": true,
+      "commands": [
+        113,
+        114,
+        224,
+        261,
+        262,
+        263,
+        264,
+        265,
+        266,
+        267,
+        268,
+        269,
+        270,
+        271,
+        272
+      ]
+    },
+    {
+      "name": "bars_autohide_fullscreen_and_animation_layout",
+      "passed": true,
+      "commands": [
+        114,
+        123
+      ]
+    },
+    {
+      "name": "minimum_window_large_bars_animation_and_visibility",
+      "passed": true,
+      "commands": [
+        109,
+        114,
+        204,
+        224,
+        264,
+        266
+      ]
+    },
+    {
+      "name": "captionless_control_drag_respects_customization_and_cleans_capture",
+      "passed": true,
+      "commands": [
+        114,
+        127,
+        134,
+        264
+      ]
+    },
+    {
+      "name": "native_canvas_scrollbars_ranges_keyboard_and_fullscreen",
+      "passed": true,
+      "commands": [
+        110,
+        114,
+        187,
+        273
+      ]
+    },
+    {
+      "name": "caption_root_and_unc_match_reference_and_keep_edited_frame_undo",
+      "passed": true,
+      "commands": [
+        125,
+        137
+      ]
+    },
+    {
+      "name": "caption_overlay_visibility_interactions_and_raw_clipboard",
+      "passed": true,
+      "commands": [
+        114,
+        119,
+        121,
+        125,
+        134,
+        187,
+        230,
+        264
+      ]
+    },
+    {
+      "name": "rotation_reference_static_copy_save_and_original_file_ole_contract",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        283
+      ]
+    },
+    {
+      "name": "rotation_reference_animation_current_frame_alpha_copy_save_and_png_ole",
+      "passed": true,
+      "commands": [
+        121,
+        125,
+        129,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        283
+      ]
+    },
+    {
+      "name": "rotation_reference_edited_and_clipboard_alpha_ole_uses_displayed_png",
+      "passed": true,
+      "commands": [
+        125,
+        146,
+        225,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        283
+      ]
+    },
+    {
+      "name": "background_changes_preserve_image_animation_copy_save_and_ole",
+      "passed": true,
+      "commands": [
+        125,
+        129
+      ]
+    },
+    {
+      "name": "zoom_actual_stop_wheel_bursts_commands_and_drag_preserve_alpha",
+      "passed": true,
+      "commands": [
+        107,
+        108,
+        125
+      ]
+    },
+    {
+      "name": "feedback_external_popup_placement_move_resize_maximize_and_fullscreen",
+      "passed": true,
+      "commands": [
+        114,
+        125
+      ]
+    },
+    {
+      "name": "zoom_reference_transitions_through_numeric_input_and_app_commands_preserve_alpha",
+      "passed": true,
+      "commands": [
+        107,
+        108,
+        125,
+        187
+      ]
+    },
+    {
+      "name": "mask_reference_commands_preserve_alpha_undo_copy_save_and_ole",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        131,
+        146,
+        219,
+        220,
+        221,
+        222,
+        292,
+        293,
+        294,
+        295
+      ]
+    },
+    {
+      "name": "mask_psd_gif_apng_current_frame_and_selected_alpha_restore_with_undo",
+      "passed": true,
+      "commands": [
+        121,
+        125,
+        129,
+        131,
+        294
+      ]
+    },
+    {
+      "name": "selected_mask_commands_and_undo_keep_official_selection_rectangle",
+      "passed": true,
+      "commands": [
+        125,
+        131,
+        219,
+        220,
+        221,
+        222,
+        292,
+        293,
+        294
+      ]
+    },
+    {
+      "name": "fl_native_reference_commands_copy_save_drag_and_undo",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        131,
+        296
+      ]
+    },
+    {
+      "name": "fl_actual_formats_current_frame_cancel_keyboard_and_mouse",
+      "passed": true,
+      "commands": [
+        121,
+        125,
+        129,
+        131,
+        296
+      ]
+    },
+    {
+      "name": "meko_native_commands_alpha_selection_undo_copy_save_and_ole",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        131,
+        297,
+        298
+      ]
+    },
+    {
+      "name": "meko_actual_formats_current_frame_and_cancel",
+      "passed": true,
+      "commands": [
+        121,
+        125,
+        131,
+        297
+      ]
+    },
+    {
+      "name": "rainbow_native_27_cases_alpha_selection_undo_copy_save_and_ole",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        131,
+        299
+      ]
+    },
+    {
+      "name": "rainbow_preview_print_cancel_and_shared_candidate_commit_are_transactional",
+      "passed": true,
+      "commands": [
+        131,
+        146,
+        299
+      ]
+    },
+    {
+      "name": "rainbow_actual_formats_cancel_accept_and_undo_restore_playback_frame",
+      "passed": true,
+      "commands": [
+        119,
+        121,
+        125,
+        131,
+        299
+      ]
+    },
+    {
+      "name": "rainbow_memory_failure_and_changed_document_preserve_transaction_boundaries",
+      "passed": true,
+      "commands": [
+        146,
+        299
+      ]
+    },
+    {
+      "name": "rainbow_and_meko_commands_support_configured_keyboard_and_mouse",
+      "passed": true,
+      "commands": [
+        131
+      ]
+    },
+    {
+      "name": "cp_native_107_seeded_commands_99_alpha_selection_undo_copy_save_and_ole",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        131,
+        300
+      ]
+    },
+    {
+      "name": "cp_preview_cancel_and_empty_accept_preserve_dirty_undo_selection_and_rendering",
+      "passed": true,
+      "commands": [
+        131,
+        146,
+        300
+      ]
+    },
+    {
+      "name": "cp_actual_formats_current_frame_cancel_accept_and_empty_undo_keep_playing",
+      "passed": true,
+      "commands": [
+        119,
+        121,
+        125,
+        131,
+        300
+      ]
+    },
+    {
+      "name": "cp_allocation_and_document_changes_preserve_transaction_boundaries",
+      "passed": true,
+      "commands": [
+        146,
+        300
+      ]
+    },
+    {
+      "name": "cp_configured_keyboard_and_mouse_dispatch_same_code_and_alpha",
+      "passed": true,
+      "commands": [
+        131
+      ]
+    },
+    {
+      "name": "wallpaper_menu_empty_close_cancel_and_other_instance_changes",
+      "passed": true,
+      "commands": [
+        224,
+        301,
+        302,
+        303,
+        304,
+        305,
+        306
+      ]
+    },
+    {
+      "name": "wallpaper_all_forty_native_cases_match_full_image_and_palette",
+      "passed": true,
+      "commands": [
+        301,
+        302,
+        303,
+        304,
+        305
+      ]
+    },
+    {
+      "name": "wallpaper_png_psd_gif_apng_current_frame_preserves_playback_and_alpha",
+      "passed": true,
+      "commands": [
+        301,
+        302,
+        303,
+        304,
+        305
+      ]
+    },
+    {
+      "name": "wallpaper_edited_clipboard_undo_copy_and_confirmed_delete_preserve_document",
+      "passed": true,
+      "commands": [
+        125,
+        131,
+        146,
+        225,
+        302,
+        303,
+        306
+      ]
+    },
+    {
+      "name": "wallpaper_during_pending_decode_uses_displayed_image_without_cancelling_request",
+      "passed": true,
+      "commands": [
+        301,
+        305
+      ]
+    },
+    {
+      "name": "wallpaper_failure_restores_previous_output_and_preserves_edited_selection_undo",
+      "passed": true,
+      "commands": [
+        146,
+        302,
+        304,
+        306
+      ]
+    },
+    {
+      "name": "wallpaper_custom_keys_mouse_and_legacy_popup_dispatch_all_six_commands",
+      "passed": true,
+      "commands": [
+        301
+      ]
+    },
+    {
+      "name": "wallpaper_generated_input_retention_is_silent_but_cleanup_failure_warns",
+      "passed": true,
+      "commands": [
+        301,
+        304,
+        305
+      ]
+    },
+    {
+      "name": "slideshow_window_start_stop_matches_native_six_cases",
+      "passed": true,
+      "commands": [
+        114,
+        178,
+        263
+      ]
+    },
+    {
+      "name": "slideshow_close_active_and_reopen_excludes_only_automatic_fullscreen",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "slideshow_window_option_changes_take_effect_on_next_start_only",
+      "passed": true,
+      "commands": [
+        114,
+        178
+      ]
+    },
+    {
+      "name": "slideshow_load_error_and_image_close_restore_original_window",
+      "passed": true,
+      "commands": [
+        178,
+        224
+      ]
+    },
+    {
+      "name": "slideshow_window_preserves_animation_alpha_selection_and_undo",
+      "passed": true,
+      "commands": [
+        131,
+        140,
+        178,
+        337
+      ]
+    },
+    {
+      "name": "slideshow_policy_loop_and_last_frame_dwell_are_independent_of_navigation",
+      "passed": true,
+      "commands": [
+        178
+      ]
+    },
+    {
+      "name": "slideshow_policy_random_is_a_complete_permutation_and_restores_sort",
+      "passed": true,
+      "commands": [
+        173,
+        178
+      ]
+    },
+    {
+      "name": "slideshow_policy_subtree_and_nested_root_match_native_depth_first_order",
+      "passed": true,
+      "commands": [
+        178
+      ]
+    },
+    {
+      "name": "slideshow_policy_stop_cancels_owned_worker_and_restores_displayed_list",
+      "passed": true,
+      "commands": [
+        178
+      ]
+    },
+    {
+      "name": "slideshow_policy_stop_during_decode_keeps_alpha_selection_animation_and_undo",
+      "passed": true,
+      "commands": [
+        131,
+        140,
+        178
+      ]
+    },
+    {
+      "name": "slideshow_policy_decode_failure_and_declined_discard_restore_sort_and_window",
+      "passed": true,
+      "commands": [
+        146,
+        178
+      ]
+    },
+    {
+      "name": "slideshow_policy_options_apply_next_run_and_unrestricted_folder_end_is_quiet",
+      "passed": true,
+      "commands": [
+        178
+      ]
+    },
+    {
+      "name": "slideshow_policy_start_during_manual_decode_keeps_displayed_source",
+      "passed": true,
+      "commands": [
+        178
+      ]
+    },
+    {
+      "name": "slideshow_policy_stop_during_manual_decode_restores_displayed_index",
+      "passed": true,
+      "commands": [
+        178
+      ]
+    },
+    {
+      "name": "slideshow_policy_natural_stop_updates_native_menu_for_all_prior_sort_modes",
+      "passed": true,
+      "commands": [
+        169,
+        170,
+        171,
+        172,
+        173,
+        178
+      ]
+    },
+    {
+      "name": "custom_window_small_sizes_keep_alpha_and_use_system_tracking_minimum",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "custom_window_spans_present_monitors_and_centers_actual_minimum_size",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "custom_window_large_saved_integers_keep_positive_geometry_without_endpoint_overflow",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "startup_defaults_fresh_empty_and_image_match_native_then_restore_position",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "startup_defaults_restore_maximized_and_keep_explicit_legacy_windows_mode",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "palette_apply_preview_cancel_copy_and_undo_preserve_original_numbers_and_alpha",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        131,
+        133,
+        315,
+        337
+      ]
+    },
+    {
+      "name": "palette_cancel_without_apply_and_nonindexed_commands_preserve_document",
+      "passed": true,
+      "commands": [
+        315
+      ]
+    },
+    {
+      "name": "palette_allocation_and_settings_save_failure_leave_image_undo_and_preference_unchanged",
+      "passed": true,
+      "commands": [
+        315
+      ]
+    },
+    {
+      "name": "palette_late_preview_and_commit_cannot_replace_a_newly_loaded_document",
+      "passed": true,
+      "commands": [
+        315
+      ]
+    },
+    {
+      "name": "color_depth_command_choices_alpha_copy_save_and_undo_preserve_source",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        131,
+        133,
+        316
+      ]
+    },
+    {
+      "name": "color_depth_cancel_late_source_and_failures_preserve_image_undo_and_preference",
+      "passed": true,
+      "commands": [
+        316
+      ]
+    },
+    {
+      "name": "color_depth_animation_confirm_current_frame_alpha_and_undo_keep_original_animation",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        131,
+        316
+      ]
+    },
+    {
+      "name": "color_depth_effective_metadata_and_failed_preference_save_keep_previous_undo",
+      "passed": true,
+      "commands": [
+        131,
+        316
+      ]
+    },
+    {
+      "name": "color_adjustment_whole_palette_and_selection_keep_alpha_zoom_copy_save_and_undo",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        131,
+        133,
+        317
+      ]
+    },
+    {
+      "name": "color_adjustment_cancel_neutral_saved_unified_values_and_late_source_are_transactional",
+      "passed": true,
+      "commands": [
+        146,
+        317
+      ]
+    },
+    {
+      "name": "color_adjustment_allocation_and_preference_failure_keep_effective_metadata_and_previous_undo",
+      "passed": true,
+      "commands": [
+        131,
+        317
+      ]
+    },
+    {
+      "name": "color_adjustment_animation_cancel_current_frame_alpha_save_undo_and_late_frame_guard",
+      "passed": true,
+      "commands": [
+        125,
+        129,
+        131,
+        317
+      ]
+    },
+    {
+      "name": "static_gif_loading_and_save_dialog_option_keep_original_indices_and_source_animation",
+      "passed": true,
+      "commands": [
+        125,
+        128,
+        146
+      ]
+    },
+    {
+      "name": "animated_gif_current_frame_copy_save_crop_and_undo_keep_source_numbers_and_alpha",
+      "passed": true,
+      "commands": [
+        121,
+        125,
+        129,
+        131,
+        136,
+        207
+      ]
+    },
+    {
+      "name": "spatial_filter_six_presets_menu_pixels_copy_and_undo_match_native_reference",
+      "passed": true,
+      "commands": [
+        125,
+        131,
+        155,
+        156,
+        212,
+        318,
+        319,
+        320,
+        321
+      ]
+    },
+    {
+      "name": "spatial_filter_animation_cancel_late_result_and_failure_preserve_document",
+      "passed": true,
+      "commands": [
+        131,
+        213
+      ]
+    },
+    {
+      "name": "bitfield_loading_toggle_reloads_cached_file_and_archive_but_preserves_edits_clipboard_and_alpha",
+      "passed": true,
+      "commands": [
+        125,
+        131,
+        146,
+        225
+      ]
+    },
+    {
+      "name": "brightness_main_preview_alpha_palette_roi_copy_save_and_single_undo_are_transactional",
+      "passed": true,
+      "commands": [
+        125,
+        131,
+        150
+      ]
+    },
+    {
+      "name": "brightness_cancel_neutral_failure_animation_and_late_source_keep_original_state",
+      "passed": true,
+      "commands": [
+        131,
+        150
+      ]
+    },
+    {
+      "name": "levels_main_preview_alpha_palette_roi_copy_save_and_single_undo_are_transactional",
+      "passed": true,
+      "commands": [
+        125,
+        131,
+        209
+      ]
+    },
+    {
+      "name": "levels_cancel_neutral_failure_animation_and_late_source_keep_original_state",
+      "passed": true,
+      "commands": [
+        131,
+        209
+      ]
+    },
+    {
+      "name": "empty_canvas_tap_pastes_rgba_or_path_and_restores_status_parts",
+      "passed": true,
+      "commands": [
+        224
+      ]
+    },
+    {
+      "name": "empty_canvas_tap_ignores_drag_cancel_outside_and_pending_image",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "floating_paste_origin_transform_cancel_commit_and_undo",
+      "passed": true,
+      "commands": [
+        131,
+        224,
+        322,
+        323,
+        324,
+        325
+      ]
+    },
+    {
+      "name": "selection_tools_native_input_boolean_alpha_delete_move_and_undo",
+      "passed": true,
+      "commands": [
+        125,
+        131,
+        133,
+        323,
+        326,
+        327,
+        328,
+        329,
+        330,
+        331
+      ]
+    },
+    {
+      "name": "marching_ants_animate_one_device_pixel_and_leave_rgba_unchanged",
+      "passed": true,
+      "commands": [
+        125,
+        133,
+        332
+      ]
+    },
+    {
+      "name": "plain_inside_drag_starts_masked_move_transform_and_cancel_undo",
+      "passed": true,
+      "commands": [
+        109,
+        131,
+        323,
+        324,
+        326,
+        327,
+        328
+      ]
+    },
+    {
+      "name": "selection_modifiers_and_mask_holes_never_start_automatic_move",
+      "passed": true,
+      "commands": [
+        109,
+        326
+      ]
+    },
+    {
+      "name": "space_and_hand_pan_small_images_restore_tools_and_custom_keys",
+      "passed": true,
+      "commands": [
+        109,
+        324,
+        326,
+        329,
+        333
+      ]
+    },
+    {
+      "name": "left_held_wheel_default_navigates_up_next_down_previous",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "selection_outline_and_transform_focused_performance",
+      "passed": true,
+      "commands": [
+        324,
+        329
+      ]
+    },
+    {
+      "name": "floating_invalid_metadata_and_allocation_failure_preserve_document",
+      "passed": true,
+      "commands": [
+        131,
+        322,
+        323,
+        324
+      ]
+    },
+    {
+      "name": "polygon_effects_and_cut_preserve_unselected_pixels_and_alpha",
+      "passed": true,
+      "commands": [
+        131,
+        145,
+        146,
+        150,
+        209,
+        212
+      ]
+    },
+    {
+      "name": "editor_toggle_native_sidebar_and_viewport_preserve_document",
+      "passed": true,
+      "commands": [
+        109,
+        125,
+        332
+      ]
+    },
+    {
+      "name": "editor_unifies_legacy_keys_mouse_tools_units_and_cancel",
+      "passed": true,
+      "commands": [
+        133,
+        134,
+        326,
+        327,
+        328,
+        329,
+        332
+      ]
+    },
+    {
+      "name": "editor_short_window_tools_scroll_and_animation_layout",
+      "passed": true,
+      "commands": [
+        332
+      ]
+    },
+    {
+      "name": "live_resize_restores_quality_preserves_document_and_removes_empty_toolbar_row",
+      "passed": true,
+      "commands": [
+        110,
+        272,
+        334
+      ]
+    },
+    {
+      "name": "three_quality_choices_drive_actual_zoom_editor_fullscreen_without_changing_rgba",
+      "passed": true,
+      "commands": [
+        114,
+        125,
+        332
+      ]
+    },
+    {
+      "name": "skitch_pen_text_native_controls_alpha_apply_cancel_undo",
+      "passed": true,
+      "commands": [
+        109,
+        131,
+        334,
+        335
+      ]
+    },
+    {
+      "name": "annotation_effect_controls_and_multiple_undo_redo_are_transactional",
+      "passed": true,
+      "commands": [
+        109,
+        131,
+        146,
+        224,
+        334,
+        335,
+        337
+      ]
+    },
+    {
+      "name": "multiple_undo_save_retarget_and_document_boundaries",
+      "passed": true,
+      "commands": [
+        129,
+        131,
+        140,
+        146,
+        225,
+        337
+      ]
+    },
+    {
+      "name": "crop_main_toolbar_starts_visual_bounds_and_preserves_cancel_apply_undo",
+      "passed": true,
+      "commands": [
+        131,
+        224,
+        324,
+        336
+      ]
+    },
+    {
+      "name": "skitch_crop_handles_numeric_bounds_buttons_cancel_apply_undo",
+      "passed": true,
+      "commands": [
+        109,
+        131,
+        329,
+        336
+      ]
+    },
+    {
+      "name": "crop_uses_whole_source_pixels",
+      "passed": true,
+      "commands": [
+        323,
+        336
+      ]
+    },
+    {
+      "name": "crop_anchor_round_trips_in_both_precision_modes",
+      "passed": true,
+      "commands": [
+        336
+      ]
+    },
+    {
+      "name": "crop_precision_edges_zoom_wheel_and_persistence",
+      "passed": true,
+      "commands": [
+        131,
+        336
+      ]
+    },
+    {
+      "name": "crop_precision_close_saves_focused_zoom_and_keeps_last_valid_value",
+      "passed": true,
+      "commands": [
+        336
+      ]
+    },
+    {
+      "name": "crop_overflow_scrollbars_and_wheels_pan_without_changing_the_crop",
+      "passed": true,
+      "commands": [
+        114,
+        324,
+        336
+      ]
+    },
+    {
+      "name": "crop_precision_small_window_keeps_image_and_status_visible",
+      "passed": true,
+      "commands": [
+        110,
+        324,
+        336
+      ]
+    },
+    {
+      "name": "crop_precision_layout_fits_and_numbers_align",
+      "passed": true,
+      "commands": [
+        336
+      ]
+    },
+    {
+      "name": "skitch_bottom_export_moves_status_icon_names_formats_and_ole_payload",
+      "passed": true,
+      "commands": [
+        324,
+        336
+      ]
+    },
+    {
+      "name": "status_temp_export_copies_current_image_path_and_preserves_document",
+      "passed": true,
+      "commands": [
+        140,
+        324,
+        336
+      ]
+    },
+    {
+      "name": "compact_editor_options_and_embedded_status_export",
+      "passed": true,
+      "commands": [
+        124,
+        224,
+        334
+      ]
+    },
+    {
+      "name": "timestamp_export_name_on_open_new_and_every_successful_paste_keeps_manual_edits",
+      "passed": true,
+      "commands": [
+        107,
+        110,
+        126,
+        131,
+        146,
+        225,
+        332,
+        334
+      ]
+    },
+    {
+      "name": "modern_preferences_search_reset_categories_and_theme_apply",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "modern_theme_overflow_density_and_stable_native_resources",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "modern_details_state_and_command_shortcuts_preserve_edits",
+      "passed": true,
+      "commands": [
+        109,
+        131,
+        324,
+        334,
+        335,
+        336
+      ]
+    },
+    {
+      "name": "responsive_native_update_and_layout_benchmark",
+      "passed": true,
+      "commands": [
+        332
+      ]
+    },
+    {
+      "name": "responsive_native_updates_preserve_status_theme_and_document",
+      "passed": true,
+      "commands": [
+        224,
+        332
+      ]
+    },
+    {
+      "name": "responsive_animation_controls_only_write_changed_values",
+      "passed": true,
+      "commands": [
+        119,
+        205
+      ]
+    },
+    {
+      "name": "prompt_toolbar_current_snapshot_edits_navigation_and_no_file_reread",
+      "passed": true,
+      "commands": [
+        131,
+        137,
+        338
+      ]
+    },
+    {
+      "name": "prompt_encoded_clipboard_and_archive_follow_the_displayed_image",
+      "passed": true,
+      "commands": [
+        126,
+        338
+      ]
+    },
+    {
+      "name": "daily_hotpaths_benchmark",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "daily_reused_menu_matches_rebuilt_state_and_navigation",
+      "passed": true,
+      "commands": [
+        103,
+        104,
+        116,
+        125,
+        131,
+        132,
+        133,
+        137,
+        174,
+        204,
+        205,
+        312,
+        322,
+        324,
+        326,
+        332,
+        337
+      ]
+    },
+    {
+      "name": "feedback_copy_paste_alpha_shortcuts_and_timer",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "clipboard_replace_keeps_file_and_confirms_overwrite",
+      "passed": true,
+      "commands": [
+        126,
+        128,
+        131,
+        132,
+        225,
+        337
+      ]
+    },
+    {
+      "name": "clipboard_replace_avif_confirms_before_writing_lossless_pixels",
+      "passed": true,
+      "commands": [
+        126,
+        128
+      ]
+    },
+    {
+      "name": "clipboard_replace_protects_source_formats_and_warns_for_jpeg",
+      "passed": true,
+      "commands": [
+        126,
+        128
+      ]
+    },
+    {
+      "name": "edit_menu_copy_on_white_in_png_dib_and_async",
+      "passed": true,
+      "commands": [
+        125,
+        341
+      ]
+    },
+    {
+      "name": "feedback_silent_paste_failures_keep_document_and_pending_edit",
+      "passed": true,
+      "commands": [
+        126,
+        225,
+        291,
+        322,
+        324,
+        336
+      ]
+    },
+    {
+      "name": "feedback_settings_independent_sound_throttle_and_reused_window",
+      "passed": true,
+      "commands": [
+        125
+      ]
+    },
+    {
+      "name": "feedback_async_clipboard_file_complete_failure_and_cancel",
+      "passed": true,
+      "commands": [
+        126
+      ]
+    },
+    {
+      "name": "feedback_edit_save_transfer_success_and_cancel",
+      "passed": true,
+      "commands": [
+        107,
+        116,
+        127,
+        129,
+        131,
+        137,
+        142,
+        192,
+        194,
+        337
+      ]
+    },
+    {
+      "name": "feedback_preferences_native_controls_apply_reset",
+      "passed": true,
+      "commands": [
+        125
+      ]
+    },
+    {
+      "name": "everyday_damage_timer_and_minimized_updates",
+      "passed": true,
+      "commands": [
+        109,
+        119,
+        205
+      ]
+    },
+    {
+      "name": "everyday_copy_and_export_reuse_preserve_pixels_alpha_origin_and_metadata",
+      "passed": true,
+      "commands": [
+        125
+      ]
+    },
+    {
+      "name": "everyday_async_display_accepts_commands_preserves_quality_and_discards_stale_jobs",
+      "passed": true,
+      "commands": [
+        108,
+        110,
+        224,
+        332
+      ]
+    },
+    {
+      "name": "interactive_display_and_copy_benchmark",
+      "passed": true,
+      "commands": [
+        116,
+        332
+      ]
+    },
+    {
+      "name": "interactive_copy_ordering_and_external_clipboard_guard",
+      "passed": true,
+      "commands": [
+        224
+      ]
+    },
+    {
+      "name": "context_compact_empty_selected_animation_and_lazy_full_menu",
+      "passed": true,
+      "commands": [
+        205,
+        339
+      ]
+    },
+    {
+      "name": "context_keeps_floating_and_crop_until_explicit_apply_or_cancel",
+      "passed": true,
+      "commands": [
+        131,
+        329,
+        336,
+        339
+      ]
+    },
+    {
+      "name": "context_preferences_customize_order_visibility_separators_apply_cancel_reset",
+      "passed": true,
+      "commands": [
+        339
+      ]
+    },
+    {
+      "name": "feedback_minimum_deadline_survives_pending_timer_and_canvas_repaint",
+      "passed": true,
+      "commands": [
+        125
+      ]
+    },
+    {
+      "name": "resize_interaction_benchmark",
+      "passed": true,
+      "commands": [
+        110,
+        332
+      ]
+    },
+    {
+      "name": "resize_coalesces_geometry_keeps_alpha_and_restores_selected_quality",
+      "passed": true,
+      "commands": [
+        109,
+        110,
+        125
+      ]
+    },
+    {
+      "name": "resize_toolbar_cached_geometry_matches_forced_native_relayout",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "paste_status_erase_stays_themed_during_document_updates",
+      "passed": true,
+      "commands": [
+        125,
+        126,
+        224,
+        225
+      ]
+    },
+    {
+      "name": "startup_background_is_initialized_before_first_renderer_frame",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "help_opens_markdown_with_association_fallback_without_changing_image",
+      "passed": true,
+      "commands": [
+        189
+      ]
+    },
+    {
+      "name": "webp_open_navigate_copy_export_and_setting_reload_use_native_pixels",
+      "passed": true,
+      "commands": [
+        104,
+        121,
+        125,
+        129
+      ]
+    },
+    {
+      "name": "webp_preferences_native_controls_apply_cancel_reset_and_reload",
+      "passed": true,
+      "commands": []
+    },
+    {
+      "name": "webp_save_as_overwrite_metadata_and_undo_preserve_alpha",
+      "passed": true,
+      "commands": [
+        128,
+        129,
+        131,
+        146
+      ]
+    },
+    {
+      "name": "webp_save_animation_frame_keeps_original_movie_and_undo",
+      "passed": true,
+      "commands": [
+        121,
+        129
+      ]
+    }
+  ],
+  "commands": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    189,
+    190,
+    191,
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    199,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213,
+    214,
+    215,
+    216,
+    217,
+    218,
+    219,
+    220,
+    221,
+    222,
+    223,
+    224,
+    225,
+    226,
+    227,
+    228,
+    229,
+    230,
+    231,
+    232,
+    233,
+    234,
+    235,
+    236,
+    237,
+    238,
+    239,
+    240,
+    241,
+    242,
+    243,
+    244,
+    245,
+    246,
+    247,
+    248,
+    249,
+    250,
+    251,
+    252,
+    253,
+    254,
+    255,
+    256,
+    257,
+    258,
+    259,
+    260,
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267,
+    268,
+    269,
+    270,
+    271,
+    272,
+    273,
+    274,
+    275,
+    276,
+    277,
+    278,
+    279,
+    280,
+    281,
+    282,
+    283,
+    284,
+    285,
+    286,
+    287,
+    288,
+    289,
+    290,
+    291,
+    292,
+    293,
+    294,
+    295,
+    296,
+    297,
+    298,
+    299,
+    300,
+    301,
+    302,
+    303,
+    304,
+    305,
+    306,
+    307,
+    308,
+    309,
+    310,
+    311,
+    312,
+    313,
+    314,
+    315,
+    316,
+    317,
+    318,
+    319,
+    320,
+    321,
+    322,
+    323,
+    324,
+    325,
+    326,
+    327,
+    328,
+    329,
+    330,
+    331,
+    332,
+    333,
+    334,
+    335,
+    336,
+    337,
+    338,
+    339,
+    341,
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010,
+    1011,
+    1012,
+    1013,
+    1014,
+    1015,
+    1016,
+    1017,
+    1018,
+    1019,
+    1030,
+    1100
+  ],
+  "failures": 0,
+  "isolated_input_resets": 308,
+  "discarded_private_thread_messages": 306,
+  "inherited_modifier_mask": 0,
+  "as_of": "2026年12月1日",
+  "build_variant": "0.88.0 + 未リリースの点検修正",
+  "source_head": "523a1ced2a8ae5b3aa8c1e0d8808532214ebac4f",
+  "executable_sha256": {
+    "GVN.exe": "77db4811f37ba7f043758b00835a00d9723f455bf6e599a6a0e3e13b19caadaf",
+    "gvn_app_tests.exe": "f428f69b7b5f5b8b4591c6e4e63c23c557cbdd16f4d015992a5a8eced012e9ac",
+    "gvn_autopilot.exe": "95cb8b9949ea1b95040abfb2f7d958a42bc7801ef8a1db57cf9428f82c20a407"
+  },
+  "production_source_sha256": {
+    "include/gvn/settings.h": "cd6a83da9aa48f0a3201df0ac8b43b9385ef331c021f83d701d14dfe88dbb955",
+    "src/settings.cpp": "3e67a614fb04788350fd043cf87ccc153f02a348e4a5abc0102bd6d5d73c0551",
+    "src/settings_persistence.h": "2a6e435acbb2fff712ab1739a130463e0da3de025e72d7101ab28202a61652db",
+    "src/viewer.cpp": "3773fab79ab42cb531e0b13ddb3be82c09f88a0efdd828efa2cdcccdb89bb283"
+  },
+  "release_note": "配布済み0.88.0とは別の検証ビルド。設定保存とマウス入力の点検修正を含む。"
+}
